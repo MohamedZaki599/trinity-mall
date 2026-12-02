@@ -11,7 +11,7 @@ export function SiteHeader() {
   return (
     <header className="site-header">
       <Link className="brand" href="/" aria-label="Trinity Mall home">
-        <Image src="/assets/00-trinity-mall-gold-logo.png" alt="Trinity Mall logo" width={48} height={48} priority />
+        <Image src="/brand/01-logo/logo-primary-gold.svg" alt="Trinity Mall logo" width={48} height={48} priority />
         <span>
           <strong>TRINITY MALL</strong>
           <small>{tr("مدينة أسيوط الجديدة", "NEW ASSIUT CITY")}</small>

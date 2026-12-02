@@ -73,10 +73,11 @@ if (printOnly) {
 }
 
 const path = ".env.local";
+const escapedDigest = digest.replace(/\$/g, "\\$");
 const template = existsSync(path) ? readFileSync(path, "utf8") : "";
 const updated = /^ADMIN_PASSWORD_HASH=.*$/m.test(template)
-  ? template.replace(/^ADMIN_PASSWORD_HASH=.*$/m, `ADMIN_PASSWORD_HASH=${digest}`)
-  : `${template.trimEnd()}\nADMIN_PASSWORD_HASH=${digest}\n`;
+  ? template.replace(/^ADMIN_PASSWORD_HASH=.*$/m, `ADMIN_PASSWORD_HASH=${escapedDigest}`)
+  : `${template.trimEnd()}\nADMIN_PASSWORD_HASH=${escapedDigest}\n`;
 
 writeFileSync(path, updated);
 console.log(`ADMIN_PASSWORD_HASH written to ${path} (${digest.length} characters, verified).`);

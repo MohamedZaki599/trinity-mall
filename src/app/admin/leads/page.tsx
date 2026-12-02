@@ -1,4 +1,5 @@
 import { and, count, desc, eq, ilike, isNull, or, type SQL } from "drizzle-orm";
+import { connection } from "next/server";
 import { getDb } from "@/db";
 import { enquiries, enquiryStatuses, type EnquiryStatus } from "@/db/schema";
 import { LeadDashboard, type LeadRow } from "@/components/lead-dashboard";
@@ -13,6 +14,7 @@ export default async function LeadsPage({
 }: {
   searchParams: Promise<{ status?: string; q?: string; page?: string }>;
 }) {
+  await connection();
   await requireAdmin("/admin/leads");
   const db = getDb();
   const params = await searchParams;

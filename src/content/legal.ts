@@ -1,19 +1,28 @@
-export const POLICY_VERSION = "1.0";
-export const POLICY_EFFECTIVE_DATE = "2026-11-24";
+export const POLICY_VERSION = "1.0-draft";
+export const POLICY_EFFECTIVE_DATE = "2026-12-01";
 export const DATA_RETENTION_MONTHS = 24;
 
-// Replace every bracketed placeholder with management-approved details before launch.
+// Pending final legal review by management.
 export const legalEntity = {
-  name: "[LEGAL ENTITY NAME]",
-  registration: "[COMMERCIAL REGISTRATION NO.]",
-  address: "[REGISTERED ADDRESS]",
-  email: "[PRIVACY CONTACT EMAIL]",
+  name: "إدارة مشروع Trinity Mall (قيد المراجعة القانونية)",
+  registration: "قيد المراجعة القانونية",
+  address: "أسيوط الجديدة — أمام إدارة المرور، محافظة أسيوط",
+  email: "trinitymall.asyut@gmail.com",
 };
 
 export type Bilingual = { ar: string; en: string };
 export type LegalSection = { title: Bilingual; body: Bilingual[] };
 
 export const privacySections: LegalSection[] = [
+  {
+    title: { ar: "تنويه — قيد المراجعة", en: "Notice — Under Review" },
+    body: [
+      {
+        ar: "هذه الوثيقة مسودة تشغيلية أولية وقيد المراجعة القانونية النهائية من قِبل إدارة Trinity Mall قبل الاعتماد الرسمي.",
+        en: "This document is an initial operational draft currently under final legal review by Trinity Mall management.",
+      },
+    ],
+  },
   {
     title: { ar: "من نحن", en: "Who we are" },
     body: [
@@ -98,6 +107,15 @@ export const privacySections: LegalSection[] = [
 ];
 
 export const termsSections: LegalSection[] = [
+  {
+    title: { ar: "تنويه — قيد المراجعة", en: "Notice — Under Review" },
+    body: [
+      {
+        ar: "هذه الشروط مسودة تشغيلية أولية وقيد المراجعة القانونية النهائية من قِبل إدارة Trinity Mall قبل الاعتماد الرسمي.",
+        en: "These terms are an initial operational draft currently under final legal review by Trinity Mall management.",
+      },
+    ],
+  },
   {
     title: { ar: "طبيعة الموقع", en: "Nature of the site" },
     body: [

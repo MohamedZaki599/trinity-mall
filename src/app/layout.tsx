@@ -23,18 +23,27 @@ export const metadata: Metadata = {
     url: "/",
     locale: "ar_EG",
     alternateLocale: ["en_US"],
+    images: [
+      {
+        url: "/brand/02-website/og-image-1200x630.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Trinity Mall — New Assiut City",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Trinity Mall | Sales, Leasing & Partnerships",
     description:
       "Commercial and administrative spaces for sale or lease at Trinity Mall, New Assiut City.",
+    images: ["/brand/02-website/og-image-1200x630.jpg"],
   },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" data-scroll-behavior="smooth">
+    <html lang="ar" dir="rtl" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <a className="skip-link" href="#main">
           تخطَّ إلى المحتوى / Skip to content
