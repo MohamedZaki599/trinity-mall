@@ -265,10 +265,10 @@ body {
   display: block !important;
 }
 
-/* RTL hero gradient adjustment so text on the right has crisp contrast */
+/* Keep dark gradient behind .hero-content (left side in RTL where inset-inline-end: 0 sits) */
 html[dir="rtl"] .hero-shade {
   background:
-    linear-gradient(270deg, rgba(4, 7, 12, 0.92) 0%, rgba(4, 7, 12, 0.72) 42%, rgba(4, 7, 12, 0.14) 78%),
+    linear-gradient(90deg, rgba(4, 7, 12, 0.92) 0%, rgba(4, 7, 12, 0.72) 42%, rgba(4, 7, 12, 0.14) 78%),
     linear-gradient(0deg, rgba(4, 7, 12, 0.72), transparent 45%);
 }
 
@@ -497,10 +497,109 @@ html[dir="rtl"] .brand-slider-shade {
   }
   .site-footer {
     gap: 22px;
-    padding-block: 36px;
+    padding-block: 36px 92px;
   }
   .footer-links {
     flex-wrap: wrap;
     gap: 14px;
+  }
+}
+
+/* --- Rebrand v4: Gold+Black Palette, Header Phones, Footer Social & Floating WhatsApp --- */
+:root {
+  --gold: #C9A227;
+  --gold-light: #F4D47C;
+  --gold-dark: #8C6D1F;
+  --gold-gradient: linear-gradient(135deg, #F4D47C 0%, #C9A227 52%, #8C6D1F 100%);
+  --line: rgba(244, 212, 124, 0.18);
+  --glow: rgba(201, 162, 39, 0.24);
+}
+
+.button-gold {
+  background: var(--gold-gradient);
+  color: #07090d;
+}
+.button-gold:hover {
+  background: linear-gradient(135deg, #F4D47C 0%, #F4D47C 55%, #C9A227 100%);
+}
+
+.header-phones {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-light);
+}
+.header-phones a:hover {
+  color: var(--ivory);
+}
+
+.mobile-menu-contacts {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.mobile-menu-contacts a {
+  color: var(--gold-light);
+  font-weight: 700;
+}
+
+.footer-brand {
+  display: grid;
+  gap: 12px;
+}
+.footer-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  font-size: 13px;
+  color: var(--gold-light);
+  font-weight: 700;
+}
+.footer-contacts a:hover {
+  color: var(--ivory);
+}
+
+.site-footer {
+  padding-bottom: 84px;
+}
+
+.floating-whatsapp {
+  position: fixed;
+  bottom: 20px;
+  inset-inline-end: 20px;
+  z-index: 45;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #25D366;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.floating-whatsapp:hover,
+.floating-whatsapp:focus-visible {
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 12px 28px rgba(37, 211, 102, 0.35);
+}
+
+@media (max-width: 1080px) {
+  .header-phones {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .floating-whatsapp {
+    bottom: 16px;
+    inset-inline-end: 16px;
+    width: 50px;
+    height: 50px;
   }
 }

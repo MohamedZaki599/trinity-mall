@@ -30,24 +30,30 @@ export const projectFacts: ProjectFact[] = [
 ];
 
 export const units: MallUnit[] = [
-  { id: "sample-c01", slug: "sample-retail-frontage", title: "Sample retail frontage", unitType: "Commercial", offerType: "Sale", areaSqm: 92, intendedUses: ["Retail", "Services"], image: "/brand/02-website/section-exterior-1200x800.jpg", imageAlt: "Trinity Mall exterior architectural visualization", description: "Illustrative sample for a retail-focused ownership enquiry.", isSampleData: true },
-  { id: "sample-c02", slug: "sample-food-beverage-space", title: "Sample food & beverage space", unitType: "Commercial", offerType: "Lease", areaSqm: 140, intendedUses: ["Café", "Restaurant"], image: "/brand/02-website/section-interior-1200x800.jpg", imageAlt: "Trinity Mall interior commercial space visualization", description: "Illustrative sample for a food and beverage leasing enquiry.", isSampleData: true },
-  { id: "sample-a01", slug: "sample-administrative-suite", title: "Sample administrative suite", unitType: "Administrative", offerType: "Sale", areaSqm: 125, intendedUses: ["Office", "Professional services"], image: "/brand/02-website/section-interior-1200x800.jpg", imageAlt: "Interior atrium visualization for administrative suites", description: "Illustrative sample for an administrative ownership enquiry.", isSampleData: true },
-  { id: "sample-a02", slug: "sample-corporate-office", title: "Sample corporate office", unitType: "Administrative", offerType: "Lease", areaSqm: 260, intendedUses: ["Corporate office", "Operations"], image: "/brand/02-website/section-bank-1200x800.jpg", imageAlt: "Bank and flagship corporate frontage visualization", description: "Illustrative sample for a corporate leasing enquiry.", isSampleData: true },
+  { id: "sample-c01", slug: "sample-retail-frontage", title: "Sample retail frontage", unitType: "Commercial", offerType: "Sale", areaSqm: 92, intendedUses: ["Retail", "Services"], image: "/brand/slider-01-exterior-dusk-1920x1080.jpg", imageAlt: "Trinity Mall exterior dusk photo", description: "Illustrative sample for a retail-focused ownership enquiry.", isSampleData: true },
+  { id: "sample-c02", slug: "sample-food-beverage-space", title: "Sample food & beverage space", unitType: "Commercial", offerType: "Lease", areaSqm: 140, intendedUses: ["Café", "Restaurant"], image: "/brand/slider-01-exterior-dusk-1920x1080.jpg", imageAlt: "Trinity Mall commercial space", description: "Illustrative sample for a food and beverage leasing enquiry.", isSampleData: true },
+  { id: "sample-a01", slug: "sample-administrative-suite", title: "Sample administrative suite", unitType: "Administrative", offerType: "Sale", areaSqm: 125, intendedUses: ["Office", "Professional services"], image: "/brand/slider-02-exterior-dusk-alt-1920x1080.jpg", imageAlt: "Trinity Mall administrative suite", description: "Illustrative sample for an administrative ownership enquiry.", isSampleData: true },
+  { id: "sample-a02", slug: "sample-corporate-office", title: "Sample corporate office", unitType: "Administrative", offerType: "Lease", areaSqm: 260, intendedUses: ["Corporate office", "Operations"], image: "/brand/slider-02-exterior-dusk-alt-1920x1080.jpg", imageAlt: "Trinity Mall corporate office", description: "Illustrative sample for a corporate leasing enquiry.", isSampleData: true },
 ];
 
 export const unverifiedContact = {
   verified: true,
-  primaryPhone: "01119027005",
-  secondaryPhone: "01222373445",
-  channels: ["01119027005", "01222373445"],
+  primaryPhone: "01222373445",
+  primaryPhoneTel: "+201222373445",
+  secondaryPhone: "01119027005",
+  secondaryPhoneTel: "+201119027005",
+  whatsappPhone: "201119027005",
+  channels: ["01222373445", "01119027005"],
   email: "trinitymall.asyut@gmail.com",
+  facebookUrl: "https://www.facebook.com/trinity.mall.new.asyut",
+  facebookHandle: "@trinity.mall.new.asyut",
+  websiteUrl: "https://www.trinity-mall.shop",
   workingHoursAr: "يومياً من 9:30 صباحاً (الجمعة إجازة)",
   workingHoursEn: "Daily from 9:30 AM (Friday closed)",
   priceNoteAr: "السعر عند المعاينة والتفاوض",
   priceNoteEn: "Price upon site inspection & negotiation",
-  paymentTermsAr: "مقدم 50%، والباقي على سنة أو سنتين",
-  paymentTermsEn: "50% down payment, balance over 1 or 2 years",
+  paymentTermsAr: "مقدم 50% والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض",
+  paymentTermsEn: "50% down payment, balance over 1 or 2 years, price on enquiry at viewing",
 };
 
 export const publishedLocation = "أسيوط الجديدة — أمام إدارة المرور";

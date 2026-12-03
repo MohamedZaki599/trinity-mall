@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./overrides.css";
 import "./production.css";
+import { FloatingWhatsApp } from "@/components/floating-whatsapp";
 import { LanguageProvider } from "@/components/language-provider";
 import { siteUrl } from "@/lib/env";
 
@@ -13,6 +14,11 @@ export const metadata: Metadata = {
   },
   description:
     "Commercial and administrative spaces for sale or lease at Trinity Mall, New Assiut City, with a dedicated corporate partnership route.",
+  icons: {
+    icon: "/brand/website-logo-icon.svg",
+    shortcut: "/brand/website-logo-icon.svg",
+    apple: "/brand/website-logo-transparent.png",
+  },
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
@@ -25,7 +31,7 @@ export const metadata: Metadata = {
     alternateLocale: ["en_US"],
     images: [
       {
-        url: "/brand/02-website/og-image-1200x630.jpg",
+        url: "/brand/opengraph-1200x630.jpg",
         width: 1200,
         height: 630,
         alt: "Trinity Mall — New Assiut City",
@@ -37,7 +43,7 @@ export const metadata: Metadata = {
     title: "Trinity Mall | Sales, Leasing & Partnerships",
     description:
       "Commercial and administrative spaces for sale or lease at Trinity Mall, New Assiut City.",
-    images: ["/brand/02-website/og-image-1200x630.jpg"],
+    images: ["/brand/opengraph-1200x630.jpg"],
   },
 };
 
@@ -46,9 +52,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="ar" dir="rtl" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <a className="skip-link" href="#main">
-          تخطَّ إلى المحتوى / Skip to content
+          تخطَّ إلى المحتوى
         </a>
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          {children}
+          <FloatingWhatsApp />
+        </LanguageProvider>
       </body>
     </html>
   );

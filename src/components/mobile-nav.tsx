@@ -66,6 +66,10 @@ export function MobileNav() {
               {link.label}
             </Link>
           ))}
+          <div className="mobile-menu-contacts">
+            <a href="tel:+201222373445" dir="ltr" onClick={() => setOpen(false)}>01222373445</a>
+            <a href="tel:+201119027005" dir="ltr" onClick={() => setOpen(false)}>01119027005</a>
+          </div>
         </nav>
       </div>
     </div>

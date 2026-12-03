@@ -19,43 +19,23 @@ type SlideItem = {
 const slides: SlideItem[] = [
   {
     id: "exterior-dusk",
-    src: "/brand/02-website/slider-01-exterior-dusk-1280x720.jpg",
+    src: "/brand/slider-01-exterior-dusk-1920x1080.jpg",
     kickerAr: "الواجهة وقت الغروب",
     kickerEn: "EXTERIOR AT DUSK",
     titleAr: "عنوان جديد للأعمال في مدينة أسيوط الجديدة",
     titleEn: "A new business address in New Assiut City",
-    descAr: "تصميم معماري عصري بواجهة زجاجية وذهبية بارزة على المحور الرئيسي.",
-    descEn: "Modern glass-and-gold architectural frontage on the main axis.",
+    descAr: "تصميم معماري عصري بواجهة بارزة على المحور الرئيسي أمام إدارة المرور.",
+    descEn: "Modern architectural frontage on the main axis opposite the Traffic Department.",
   },
   {
-    id: "exterior-day",
-    src: "/brand/02-website/slider-02-exterior-day-1280x720.jpg",
-    kickerAr: "الواجهة في النهار",
-    kickerEn: "EXTERIOR IN DAYLIGHT",
+    id: "exterior-dusk-alt",
+    src: "/brand/slider-02-exterior-dusk-alt-1920x1080.jpg",
+    kickerAr: "إطلالة الواجهة الرئيسية",
+    kickerEn: "MAIN FRONTAGE VIEW",
     titleAr: "صرح على الطريق الرئيسي — أمام مرور مدينة أسيوط الجديدة",
     titleEn: "A landmark on the main road — opposite New Assiut Traffic Dept.",
     descAr: "موقع استراتيجي يضمن أعلى رؤية وحركة وصول يومية للعملاء والشركات.",
     descEn: "Strategic location ensuring high visibility and daily customer access.",
-  },
-  {
-    id: "interior-atrium",
-    src: "/brand/02-website/slider-03-interior-atrium-1280x720.jpg",
-    kickerAr: "البهو الداخلي",
-    kickerEn: "INTERIOR ATRIUM",
-    titleAr: "تصميم داخلي راقٍ للبراندات والبنوك والكافيهات",
-    titleEn: "Refined interior design for brands, banks and cafés",
-    descAr: "مساحات رحبة وتشطيبات فاخرة تلائم العلامات التجارية والأنشطة الإدارية.",
-    descEn: "Spacious circulation and refined finishes suited for retail and offices.",
-  },
-  {
-    id: "bank-facade",
-    src: "/brand/02-website/slider-05-bank-facade-1280x720.jpg",
-    kickerAr: "واجهة بنك / براند",
-    kickerEn: "BANK & FLAGSHIP FACADE",
-    titleAr: "وحدات جاهزة للبنوك والمحلات الكبرى",
-    titleEn: "Dedicated frontage for banks and flagship retail",
-    descAr: "واجهات عرض واسعة تناسب المقرات الرئيسية والفروع التجارية الكبرى.",
-    descEn: "Wide display frontages suited for flagship retail and bank branches.",
   },
 ];
 
@@ -140,8 +120,8 @@ export function BrandSlider() {
           <p className="brand-slider-desc">{tr(current.descAr, current.descEn)}</p>
           <p className="brand-slider-offer">
             {tr(
-              "مقدم 50%، والباقي على سنة أو سنتين • السعر عند المعاينة والتفاوض",
-              "50% down payment, balance over 1 or 2 years • Price upon inspection",
+              "مقدم 50% والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض",
+              "50% down payment, balance over 1 or 2 years, price on enquiry at viewing",
             )}
           </p>
           <div className="brand-slider-actions">

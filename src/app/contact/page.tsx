@@ -36,25 +36,46 @@ export default function ContactPage() {
           }}
         >
           <div style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "20px 22px", borderRadius: "4px" }}>
-            <p className="kicker" style={{ marginBottom: "10px" }}>{tr("الهاتف المباشر", "DIRECT PHONE")}</p>
+            <p className="kicker" style={{ marginBottom: "10px" }}>{tr("الهاتف المباشر وواتساب", "DIRECT PHONE & WHATSAPP")}</p>
             <p style={{ margin: "0 0 8px", fontWeight: 700, fontSize: "16px" }}>
-              <a href={`tel:${unverifiedContact.primaryPhone}`} dir="ltr" style={{ color: "var(--ivory)" }}>
+              <a href={`tel:${unverifiedContact.primaryPhoneTel}`} dir="ltr" style={{ color: "var(--ivory)" }}>
                 {unverifiedContact.primaryPhone}
               </a>{" "}
               <small style={{ color: "var(--gold-light)", fontWeight: 400, fontSize: "12px" }}>{tr("(أساسي)", "(Primary)")}</small>
             </p>
-            <p style={{ margin: 0, color: "var(--muted)", fontSize: "15px" }}>
-              <a href={`tel:${unverifiedContact.secondaryPhone}`} dir="ltr">
+            <p style={{ margin: "0 0 10px", color: "var(--muted)", fontSize: "15px" }}>
+              <a href={`tel:${unverifiedContact.secondaryPhoneTel}`} dir="ltr">
                 {unverifiedContact.secondaryPhone}
+              </a>
+            </p>
+            <p style={{ margin: 0, fontSize: "13px" }}>
+              <a
+                href={`https://wa.me/${unverifiedContact.whatsappPhone}?text=${encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "var(--gold-light)", fontWeight: 700 }}
+              >
+                {tr("تواصل عبر واتساب", "Chat on WhatsApp")} ↗
               </a>
             </p>
           </div>
 
           <div style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "20px 22px", borderRadius: "4px" }}>
-            <p className="kicker" style={{ marginBottom: "10px" }}>{tr("البريد وساعات العمل", "EMAIL & HOURS")}</p>
+            <p className="kicker" style={{ marginBottom: "10px" }}>{tr("التواصل الإلكتروني", "ONLINE & HOURS")}</p>
             <p style={{ margin: "0 0 8px", fontWeight: 700, fontSize: "15px" }}>
               <a href={`mailto:${unverifiedContact.email}`} dir="ltr" style={{ color: "var(--ivory)" }}>
                 {unverifiedContact.email}
+              </a>
+            </p>
+            <p style={{ margin: "0 0 8px", fontSize: "14px" }}>
+              <a
+                href={unverifiedContact.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                dir="ltr"
+                style={{ color: "var(--gold-light)", fontWeight: 700 }}
+              >
+                Facebook: {unverifiedContact.facebookHandle}
               </a>
             </p>
             <p style={{ margin: 0, color: "var(--muted)", fontSize: "13px", lineHeight: 1.6 }}>
