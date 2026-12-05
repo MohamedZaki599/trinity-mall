@@ -16,11 +16,11 @@ export function SiteFooter() {
       <div className="footer-brand">
         <Link href="/" aria-label="Trinity Mall">
           <Image
-            src="/brand/website-logo-transparent.png"
+            src="/brand/logo.png"
             alt="Trinity Mall"
-            width={150}
-            height={50}
-            style={{ width: "auto", height: "46px" }}
+            width={156}
+            height={52}
+            style={{ width: "auto", height: "48px" }}
           />
         </Link>
         <p>
@@ -45,6 +45,13 @@ export function SiteFooter() {
           </a>
           <a href="https://www.trinity-mall.shop" target="_blank" rel="noopener noreferrer" dir="ltr">
             trinity-mall.shop
+          </a>
+          <a
+            href="https://www.google.com/maps/search/?api=1&query=Trinity%20Mall%20New%20Assiut%20City%20opposite%20Traffic%20Department"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {tr("الموقع على الخريطة", "Location on Maps")}
           </a>
         </div>
       </div>

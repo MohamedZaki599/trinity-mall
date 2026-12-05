@@ -50,9 +50,13 @@ export async function sendLeadEmail(lead: LeadEmail): Promise<void> {
   <p style="color:#6b7280;font-size:12px">Lead ID: ${escapeHtml(lead.id)}</p>
 </div>`;
 
+  const recipients = LEAD_NOTIFICATION_TO.split(",")
+    .map((addr) => addr.trim())
+    .filter(Boolean);
+
   const { error } = await resend.emails.send({
     from: LEAD_NOTIFICATION_FROM,
-    to: LEAD_NOTIFICATION_TO,
+    to: recipients.length === 1 ? recipients[0] : recipients,
     subject: `New ${lead.category} enquiry — ${safeName}`,
     html,
   });

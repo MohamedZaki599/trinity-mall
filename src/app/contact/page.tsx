@@ -85,8 +85,18 @@ export default function ContactPage() {
 
           <div style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "20px 22px", borderRadius: "4px" }}>
             <p className="kicker" style={{ marginBottom: "10px" }}>{tr("الموقع", "LOCATION")}</p>
-            <p style={{ margin: 0, fontWeight: 700, fontSize: "15px", lineHeight: 1.6 }}>
+            <p style={{ margin: "0 0 10px", fontWeight: 700, fontSize: "15px", lineHeight: 1.6 }}>
               {tr(publishedLocation, "New Assiut City — opposite Traffic Dept.")}
+            </p>
+            <p style={{ margin: 0, fontSize: "13px" }}>
+              <a
+                href={unverifiedContact.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "var(--gold-light)", fontWeight: 700 }}
+              >
+                {tr("افتح الموقع على الخريطة", "Open on Google Maps")} ↗
+              </a>
             </p>
           </div>
 

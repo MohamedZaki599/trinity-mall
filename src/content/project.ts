@@ -30,10 +30,10 @@ export const projectFacts: ProjectFact[] = [
 ];
 
 export const units: MallUnit[] = [
-  { id: "sample-c01", slug: "sample-retail-frontage", title: "Sample retail frontage", unitType: "Commercial", offerType: "Sale", areaSqm: 92, intendedUses: ["Retail", "Services"], image: "/brand/slider-01-exterior-dusk-1920x1080.jpg", imageAlt: "Trinity Mall exterior dusk photo", description: "Illustrative sample for a retail-focused ownership enquiry.", isSampleData: true },
-  { id: "sample-c02", slug: "sample-food-beverage-space", title: "Sample food & beverage space", unitType: "Commercial", offerType: "Lease", areaSqm: 140, intendedUses: ["Café", "Restaurant"], image: "/brand/slider-01-exterior-dusk-1920x1080.jpg", imageAlt: "Trinity Mall commercial space", description: "Illustrative sample for a food and beverage leasing enquiry.", isSampleData: true },
-  { id: "sample-a01", slug: "sample-administrative-suite", title: "Sample administrative suite", unitType: "Administrative", offerType: "Sale", areaSqm: 125, intendedUses: ["Office", "Professional services"], image: "/brand/slider-02-exterior-dusk-alt-1920x1080.jpg", imageAlt: "Trinity Mall administrative suite", description: "Illustrative sample for an administrative ownership enquiry.", isSampleData: true },
-  { id: "sample-a02", slug: "sample-corporate-office", title: "Sample corporate office", unitType: "Administrative", offerType: "Lease", areaSqm: 260, intendedUses: ["Corporate office", "Operations"], image: "/brand/slider-02-exterior-dusk-alt-1920x1080.jpg", imageAlt: "Trinity Mall corporate office", description: "Illustrative sample for a corporate leasing enquiry.", isSampleData: true },
+  { id: "sample-c01", slug: "sample-retail-frontage", title: "Sample retail frontage", unitType: "Commercial", offerType: "Sale", areaSqm: 92, intendedUses: ["Retail", "Services"], image: "/brand/hero.jpg", imageAlt: "Trinity Mall exterior dusk photo", description: "Illustrative sample for a retail-focused ownership enquiry.", isSampleData: true },
+  { id: "sample-c02", slug: "sample-food-beverage-space", title: "Sample food & beverage space", unitType: "Commercial", offerType: "Lease", areaSqm: 140, intendedUses: ["Café", "Restaurant"], image: "/brand/slider-01.jpg", imageAlt: "Trinity Mall commercial space", description: "Illustrative sample for a food and beverage leasing enquiry.", isSampleData: true },
+  { id: "sample-a01", slug: "sample-administrative-suite", title: "Sample administrative suite", unitType: "Administrative", offerType: "Sale", areaSqm: 125, intendedUses: ["Office", "Professional services"], image: "/brand/slider-01.jpg", imageAlt: "Trinity Mall administrative suite", description: "Illustrative sample for an administrative ownership enquiry.", isSampleData: true },
+  { id: "sample-a02", slug: "sample-corporate-office", title: "Sample corporate office", unitType: "Administrative", offerType: "Lease", areaSqm: 260, intendedUses: ["Corporate office", "Operations"], image: "/brand/hero.jpg", imageAlt: "Trinity Mall corporate office", description: "Illustrative sample for a corporate leasing enquiry.", isSampleData: true },
 ];
 
 export const unverifiedContact = {
@@ -48,6 +48,9 @@ export const unverifiedContact = {
   facebookUrl: "https://www.facebook.com/trinity.mall.new.asyut",
   facebookHandle: "@trinity.mall.new.asyut",
   websiteUrl: "https://www.trinity-mall.shop",
+  googleMapsUrl:
+    "https://www.google.com/maps/search/?api=1&query=" +
+    encodeURIComponent("Trinity Mall New Assiut City opposite Traffic Department"),
   workingHoursAr: "يومياً من 9:30 صباحاً (الجمعة إجازة)",
   workingHoursEn: "Daily from 9:30 AM (Friday closed)",
   priceNoteAr: "السعر عند المعاينة والتفاوض",

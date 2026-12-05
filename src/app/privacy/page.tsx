@@ -3,9 +3,22 @@ import { LegalContent } from "@/components/legal-content";
 import { POLICY_VERSION, privacySections } from "@/content/legal";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy",
-  description: "How Trinity Mall collects, uses and retains enquiry data.",
+  title: "سياسة الخصوصية",
+  description: "كيف يجمع Trinity Mall بيانات الاستفسارات ويحفظها ويستخدمها.",
   alternates: { canonical: "/privacy" },
+  openGraph: {
+    title: "سياسة الخصوصية | Trinity Mall",
+    description: "كيف يجمع Trinity Mall بيانات الاستفسارات ويحفظها ويستخدمها.",
+    url: "/privacy",
+    locale: "ar_EG",
+    images: ["/brand/opengraph.jpg"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "سياسة الخصوصية | Trinity Mall",
+    description: "كيف يجمع Trinity Mall بيانات الاستفسارات ويحفظها ويستخدمها.",
+    images: ["/brand/opengraph.jpg"],
+  },
 };
 
 export default function PrivacyPage() {

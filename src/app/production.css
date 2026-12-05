@@ -254,6 +254,7 @@
 }
 
 /* --- Brand Identity & Full-Site Responsive UI/UX Polish --- */
+html,
 body {
   overflow-x: clip;
 }
@@ -596,10 +597,25 @@ html[dir="rtl"] .brand-slider-shade {
 }
 
 @media (max-width: 600px) {
+  .hero-content h1,
+  .v2-page h1,
+  .corporate-hero h1 {
+    font-size: clamp(32px, 8.5vw, 46px);
+    line-height: 1.15;
+  }
+  .menu-toggle,
+  .mobile-menu a,
+  .header-actions .button,
+  .footer-contacts a,
+  .footer-links a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
   .floating-whatsapp {
     bottom: 16px;
     inset-inline-end: 16px;
-    width: 50px;
-    height: 50px;
+    width: 52px;
+    height: 52px;
   }
 }

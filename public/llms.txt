@@ -1,0 +1,28 @@
+# Trinity Mall
+
+> Commercial and administrative mall in New Assiut City, Assiut Governorate, Egypt.
+
+## Approved Facts
+- **Name:** Trinity Mall
+- **Location:** New Assiut City, in front of the Traffic Department, Assiut Governorate, Egypt (أسيوط الجديدة — أمام إدارة المرور)
+- **Website:** https://www.trinity-mall.shop
+- **Offerings:** Commercial and administrative spaces for sale or lease, plus a dedicated corporate route for banks, telecom operators, and commercial brands.
+- **Payment Terms:** مقدم 50% والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض (50% down payment, balance over 1 or 2 years, price upon inspection and negotiation). No fixed or per-meter numeric prices are published.
+- **Catalogue Note:** Sample spaces shown on `/units` are illustrative examples only; availability and terms are confirmed directly by management upon site inspection.
+- **Opening Hours:** 10:00 – 24:00
+- **Announced Opening Date:** 2027-06-01
+
+## Official Contact & Channels
+- **Primary Phone:** 01222373445 (`tel:+201222373445`)
+- **Secondary Phone:** 01119027005 (`tel:+201119027005`)
+- **WhatsApp:** https://wa.me/201119027005
+- **Email:** trinitymall.asyut@gmail.com
+- **Facebook:** https://www.facebook.com/trinity.mall.new.asyut (@trinity.mall.new.asyut)
+
+## Public Pages
+- `/` — Main landing page and enquiry capture
+- `/units` — Illustrative commercial and administrative space examples
+- `/corporate-partners` — Corporate and bank site-visit requests
+- `/contact` — Full enquiry form and official contact details
+- `/privacy` — Privacy Policy (under legal review)
+- `/terms` — Terms of Use (under legal review)

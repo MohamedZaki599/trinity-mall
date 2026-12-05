@@ -12,10 +12,10 @@ export function SiteHeader() {
     <header className="site-header">
       <Link className="brand" href="/" aria-label="Trinity Mall">
         <Image
-          src="/brand/website-logo-transparent.png"
+          src="/brand/logo.png"
           alt="Trinity Mall"
-          width={140}
-          height={46}
+          width={148}
+          height={48}
           priority
           style={{ width: "auto", height: "44px" }}
         />
