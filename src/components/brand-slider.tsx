@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { FaArrowLeft } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
 
 export function BrandSlider() {
@@ -44,13 +45,14 @@ export function BrandSlider() {
           </p>
           <p className="brand-slider-offer">
             {tr(
-              "مقدم 50% والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض",
+              "مقدم 50٪ والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض",
               "50% down payment, balance over 1 or 2 years, price on enquiry at viewing",
             )}
           </p>
           <div className="brand-slider-actions">
             <Link className="button button-gold" href="/contact">
-              {tr("احجز زيارة معاينة", "Book a site visit")} <span>↗</span>
+              <span>{tr("احجز زيارة معاينة", "Book a site visit")}</span>
+              <FaArrowLeft size={13} aria-hidden="true" />
             </Link>
           </div>
         </div>

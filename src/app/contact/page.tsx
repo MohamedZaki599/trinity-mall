@@ -1,118 +1,144 @@
 "use client";
+
+import {
+  FaCalendarAlt,
+  FaClock,
+  FaEnvelope,
+  FaFacebookF,
+  FaMapMarkerAlt,
+  FaPhone,
+  FaWhatsapp,
+} from "react-icons/fa";
 import { EnquiryForm } from "@/components/enquiry-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { useLanguage } from "@/components/language-provider";
-import { unverifiedContact, publishedLocation } from "@/content/project";
+import { publishedLocation, unverifiedContact } from "@/content/project";
+
+const WHATSAPP_URL =
+  `https://wa.me/${unverifiedContact.whatsappPhone}?text=` +
+  encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية");
 
 export default function ContactPage() {
   const { tr } = useLanguage();
+
   return (
     <>
       <SiteHeader />
-      <main className="inner-page contact-page v2-page" id="main">
-        <section className="contact-intro">
-          <span>01</span>
-          <div>
-            <p className="kicker">{tr("طلب معلومات وزيارة موقع", "REQUEST INFORMATION & SITE VISIT")}</p>
-            <h1>{tr("ابدأ من احتياجك.\nثم حدّد الخطوة التالية.", "Start with your need.\nThen define the next step.")}</h1>
-            <p>
-              {tr(
-                "أجب عن الأسئلة الأساسية لنفهم ما تبحث عنه، وسيتواصل معك الفريق وفق سياسة الخصوصية.",
-                "Answer the essential questions so we can understand what you need. The team will follow up under our Privacy Policy.",
-              )}
-            </p>
-          </div>
+      <main className="inner-page contact-page-v2" id="main">
+        <section className="contact-hero-v2">
+          <p className="kicker">تواصل معنا واحجز معاينة</p>
+          <h1>
+            ابدأ استفسارك مع <span dir="ltr">Trinity Mall</span>
+          </h1>
+          <p className="contact-hero-lead">
+            وحدات تجارية وإدارية تبدأ من 20 متر بتسليم فوري في أسيوط الجديدة — مقدم 50٪ والباقي على
+            سنة أو سنتين، والسعر عند المعاينة والتفاوض.
+          </p>
         </section>
 
-        <section
-          aria-label={tr("بيانات التواصل الرسمية", "Official contact details")}
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))",
-            gap: "16px",
-            marginBottom: "42px",
-            maxWidth: "930px",
-          }}
-        >
-          <div style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "20px 22px", borderRadius: "4px" }}>
-            <p className="kicker" style={{ marginBottom: "10px" }}>{tr("الهاتف المباشر وواتساب", "DIRECT PHONE & WHATSAPP")}</p>
-            <p style={{ margin: "0 0 8px", fontWeight: 700, fontSize: "16px" }}>
-              <a href={`tel:${unverifiedContact.primaryPhoneTel}`} dir="ltr" style={{ color: "var(--ivory)" }}>
+        <section className="contact-cards-grid" aria-label="معلومات التواصل الرسمية">
+          <article className="contact-info-card">
+            <span className="contact-card-icon" aria-hidden="true">
+              <FaPhone size={18} />
+            </span>
+            <h2>أرقام الهاتف</h2>
+            <p className="contact-card-primary">
+              <a href={`tel:${unverifiedContact.primaryPhoneTel}`} dir="ltr">
                 {unverifiedContact.primaryPhone}
-              </a>{" "}
-              <small style={{ color: "var(--gold-light)", fontWeight: 400, fontSize: "12px" }}>{tr("(أساسي)", "(Primary)")}</small>
+              </a>
             </p>
-            <p style={{ margin: "0 0 10px", color: "var(--muted)", fontSize: "15px" }}>
+            <p className="contact-card-secondary">
+              <span>رقم بديل: </span>
               <a href={`tel:${unverifiedContact.secondaryPhoneTel}`} dir="ltr">
                 {unverifiedContact.secondaryPhone}
               </a>
             </p>
-            <p style={{ margin: 0, fontSize: "13px" }}>
-              <a
-                href={`https://wa.me/${unverifiedContact.whatsappPhone}?text=${encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "var(--gold-light)", fontWeight: 700 }}
-              >
-                {tr("تواصل عبر واتساب", "Chat on WhatsApp")} ↗
-              </a>
-            </p>
-          </div>
+          </article>
 
-          <div style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "20px 22px", borderRadius: "4px" }}>
-            <p className="kicker" style={{ marginBottom: "10px" }}>{tr("التواصل الإلكتروني", "ONLINE & HOURS")}</p>
-            <p style={{ margin: "0 0 8px", fontWeight: 700, fontSize: "15px" }}>
-              <a href={`mailto:${unverifiedContact.email}`} dir="ltr" style={{ color: "var(--ivory)" }}>
-                {unverifiedContact.email}
+          <article className="contact-info-card">
+            <span className="contact-card-icon" aria-hidden="true">
+              <FaWhatsapp size={20} />
+            </span>
+            <h2>واتساب وفيسبوك</h2>
+            <p className="contact-card-primary">
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                تواصل عبر واتساب
               </a>
             </p>
-            <p style={{ margin: "0 0 8px", fontSize: "14px" }}>
+            <p className="contact-card-secondary">
               <a
                 href={unverifiedContact.facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                dir="ltr"
-                style={{ color: "var(--gold-light)", fontWeight: 700 }}
+                className="contact-social-inline"
               >
-                Facebook: {unverifiedContact.facebookHandle}
+                <FaFacebookF size={13} aria-hidden="true" />
+                <span dir="ltr">{unverifiedContact.facebookHandle}</span>
               </a>
             </p>
-            <p style={{ margin: 0, color: "var(--muted)", fontSize: "13px", lineHeight: 1.6 }}>
-              {tr(unverifiedContact.workingHoursAr, unverifiedContact.workingHoursEn)}
-            </p>
-          </div>
+          </article>
 
-          <div style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "20px 22px", borderRadius: "4px" }}>
-            <p className="kicker" style={{ marginBottom: "10px" }}>{tr("الموقع", "LOCATION")}</p>
-            <p style={{ margin: "0 0 10px", fontWeight: 700, fontSize: "15px", lineHeight: 1.6 }}>
-              {tr(publishedLocation, "New Assiut City — opposite Traffic Dept.")}
-            </p>
-            <p style={{ margin: 0, fontSize: "13px" }}>
-              <a
-                href={unverifiedContact.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "var(--gold-light)", fontWeight: 700 }}
-              >
-                {tr("افتح الموقع على الخريطة", "Open on Google Maps")} ↗
+          <article className="contact-info-card">
+            <span className="contact-card-icon" aria-hidden="true">
+              <FaEnvelope size={18} />
+            </span>
+            <h2>البريد الإلكتروني</h2>
+            <p className="contact-card-primary">
+              <a href={`mailto:${unverifiedContact.email}`} dir="ltr">
+                {unverifiedContact.email}
               </a>
             </p>
-          </div>
+            <p className="contact-card-secondary">
+              <FaClock size={13} aria-hidden="true" />{" "}
+              <span>{tr(unverifiedContact.workingHoursAr, unverifiedContact.workingHoursEn)}</span>
+            </p>
+          </article>
 
-          <div style={{ border: "1px solid var(--line)", background: "var(--surface)", padding: "20px 22px", borderRadius: "4px" }}>
-            <p className="kicker" style={{ marginBottom: "10px" }}>{tr("الأسعار والسداد", "PRICING & PAYMENT")}</p>
-            <p style={{ margin: "0 0 8px", fontWeight: 700, fontSize: "15px" }}>
-              {tr(unverifiedContact.priceNoteAr, unverifiedContact.priceNoteEn)}
+          <article className="contact-info-card">
+            <span className="contact-card-icon" aria-hidden="true">
+              <FaMapMarkerAlt size={18} />
+            </span>
+            <h2>العنوان والافتتاح</h2>
+            <p className="contact-card-primary">{publishedLocation}</p>
+            <p className="contact-card-secondary">
+              <FaCalendarAlt size={13} aria-hidden="true" />{" "}
+              <span>الافتتاح الرسمي: {unverifiedContact.openingDateAr}</span>
             </p>
-            <p style={{ margin: 0, color: "var(--muted)", fontSize: "13px", lineHeight: 1.6 }}>
-              {tr(unverifiedContact.paymentTermsAr, unverifiedContact.paymentTermsEn)}
-            </p>
-          </div>
+          </article>
         </section>
 
-        <section className="contact-form-shell">
-          <EnquiryForm />
+        <section className="contact-layout-split">
+          <div className="contact-form-panel">
+            <h2>أرسل استفسارك الآن</h2>
+            <p className="contact-form-sub">
+              سجّل بياناتك ليتم التواصل معك وتنسيق موعد المعاينة الميدانية.
+            </p>
+            <EnquiryForm />
+          </div>
+
+          <aside className="contact-map-panel" aria-label="موقع المول على خرائط جوجل">
+            <h2>موقعنا في أسيوط الجديدة</h2>
+            <p>{publishedLocation}</p>
+            <div className="contact-map-frame">
+              <iframe
+                src={unverifiedContact.googleMapsEmbedUrl}
+                title="موقع Trinity Mall على خرائط جوجل"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </div>
+            <a
+              className="button button-outline contact-map-btn"
+              href={unverifiedContact.googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FaMapMarkerAlt size={14} aria-hidden="true" />
+              <span>افتح في خرائط جوجل</span>
+            </a>
+          </aside>
         </section>
       </main>
       <SiteFooter />

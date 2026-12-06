@@ -53,11 +53,11 @@ const jsonLd = {
   url: "https://www.trinity-mall.shop",
   image: "https://www.trinity-mall.shop/brand/opengraph.jpg",
   logo: "https://www.trinity-mall.shop/brand/logo.png",
-  telephone: ["+201222373445", "+201119027005"],
+  telephone: ["+201134193688", "+201222373445"],
   email: "trinitymall.asyut@gmail.com",
   address: {
     "@type": "PostalAddress",
-    streetAddress: "أمام إدارة المرور، مدينة أسيوط الجديدة",
+    streetAddress: "أسيوط الجديدة، أمام إدارة المرور مباشرة",
     addressLocality: "New Assiut",
     addressRegion: "Assiut Governorate",
     addressCountry: "EG",
@@ -79,9 +79,11 @@ const jsonLd = {
     },
   ],
   openingDate: "2027-06-01",
-  hasMap:
-    "https://www.google.com/maps/search/?api=1&query=Trinity%20Mall%20New%20Assiut%20City%20opposite%20Traffic%20Department",
-  sameAs: ["https://www.facebook.com/trinity.mall.new.asyut"],
+  hasMap: "https://maps.app.goo.gl/Z7hfwpeZk1fnKsX27",
+  sameAs: [
+    "https://www.facebook.com/trinity.mall.new.asyut",
+    "https://www.instagram.com/trinitymall.new.asyut",
+  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -12,51 +12,121 @@ export type MallUnit = {
   id: string;
   slug: string;
   title: string;
+  titleAr: string;
   unitType: "Commercial" | "Administrative";
   offerType: "Sale" | "Lease";
   areaSqm: number;
   intendedUses: string[];
+  intendedUsesAr: string[];
   image: string;
+  imagePosition: string;
   imageAlt: string;
   description: string;
+  descriptionAr: string;
   isSampleData: true;
 };
 
 export const projectFacts: ProjectFact[] = [
-  { label: "Advertised area — measurement to be confirmed", value: "1,250 m²", source: "Published social-media marketing material", verificationStatus: "to-be-confirmed", publicDisplay: true },
-  { label: "Published location", value: "New Assiut City", source: "Published social-media marketing material", verificationStatus: "published-claim", publicDisplay: true },
-  { label: "As depicted in project posts", value: "3 FLOORS + ROOFTOP", source: "Published renders and posts", verificationStatus: "to-be-confirmed", publicDisplay: true },
-  { label: "Opportunity paths", value: "SALE + LEASING", source: "Published social-media marketing material", verificationStatus: "to-be-confirmed", publicDisplay: true },
+  { label: "مساحة الأرض", value: "1,958 متر", source: "facts-trinity-Mall.md", verificationStatus: "published-claim", publicDisplay: true },
+  { label: "مساحة الدور", value: "1,250 متر", source: "facts-trinity-Mall.md", verificationStatus: "published-claim", publicDisplay: true },
+  { label: "التكوين المعماري", value: "بدروم + أرضي + 3 أدوار + روف", source: "facts-trinity-Mall.md", verificationStatus: "published-claim", publicDisplay: true },
+  { label: "المساحات", value: "تبدأ من 20 متر — تسليم فوري", source: "facts-trinity-Mall.md", verificationStatus: "published-claim", publicDisplay: true },
 ];
 
 export const units: MallUnit[] = [
-  { id: "sample-c01", slug: "sample-retail-frontage", title: "Sample retail frontage", unitType: "Commercial", offerType: "Sale", areaSqm: 92, intendedUses: ["Retail", "Services"], image: "/brand/hero.jpg", imageAlt: "Trinity Mall exterior dusk photo", description: "Illustrative sample for a retail-focused ownership enquiry.", isSampleData: true },
-  { id: "sample-c02", slug: "sample-food-beverage-space", title: "Sample food & beverage space", unitType: "Commercial", offerType: "Lease", areaSqm: 140, intendedUses: ["Café", "Restaurant"], image: "/brand/slider-01.jpg", imageAlt: "Trinity Mall commercial space", description: "Illustrative sample for a food and beverage leasing enquiry.", isSampleData: true },
-  { id: "sample-a01", slug: "sample-administrative-suite", title: "Sample administrative suite", unitType: "Administrative", offerType: "Sale", areaSqm: 125, intendedUses: ["Office", "Professional services"], image: "/brand/slider-01.jpg", imageAlt: "Trinity Mall administrative suite", description: "Illustrative sample for an administrative ownership enquiry.", isSampleData: true },
-  { id: "sample-a02", slug: "sample-corporate-office", title: "Sample corporate office", unitType: "Administrative", offerType: "Lease", areaSqm: 260, intendedUses: ["Corporate office", "Operations"], image: "/brand/hero.jpg", imageAlt: "Trinity Mall corporate office", description: "Illustrative sample for a corporate leasing enquiry.", isSampleData: true },
+  {
+    id: "sample-c01",
+    slug: "sample-retail-frontage",
+    title: "Sample retail frontage",
+    titleAr: "واجهة تجارية توضيحية",
+    unitType: "Commercial",
+    offerType: "Sale",
+    areaSqm: 92,
+    intendedUses: ["Retail", "Services"],
+    intendedUsesAr: ["تجزئة", "معارض", "خدمات"],
+    image: "/brand/hero.jpg",
+    imagePosition: "right center",
+    imageAlt: "Trinity Mall",
+    description: "Illustrative sample for a retail-focused ownership enquiry.",
+    descriptionAr: "مسار توضيحي للتملّك التجاري — الأدوار غير مقسمة وجاهزة للتشطيب حسب هوية كل نشاط.",
+    isSampleData: true,
+  },
+  {
+    id: "sample-c02",
+    slug: "sample-food-beverage-space",
+    title: "Sample food & beverage space",
+    titleAr: "مساحة مطعم أو كافيه توضيحية",
+    unitType: "Commercial",
+    offerType: "Lease",
+    areaSqm: 140,
+    intendedUses: ["Café", "Restaurant"],
+    intendedUsesAr: ["مطاعم", "كافيهات", "حلويات"],
+    image: "/brand/slider-01.jpg",
+    imagePosition: "center center",
+    imageAlt: "Trinity Mall",
+    description: "Illustrative sample for a food and beverage leasing enquiry.",
+    descriptionAr: "مسار توضيحي لتأجير الأنشطة التجارية والمطاعم والكافيهات — المساحات تبدأ من 20 متر.",
+    isSampleData: true,
+  },
+  {
+    id: "sample-a01",
+    slug: "sample-administrative-suite",
+    title: "Sample administrative suite",
+    titleAr: "مقر إداري توضيحي",
+    unitType: "Administrative",
+    offerType: "Sale",
+    areaSqm: 125,
+    intendedUses: ["Office", "Professional services"],
+    intendedUsesAr: ["مكاتب إدارية", "خدمات مهنية"],
+    image: "/brand/hero.jpg",
+    imagePosition: "left top",
+    imageAlt: "Trinity Mall",
+    description: "Illustrative sample for an administrative ownership enquiry.",
+    descriptionAr: "مسار توضيحي لتملّك المساحات الإدارية — تسليم فوري وجاهز لتنفيذ هوية شركتك الداخلية.",
+    isSampleData: true,
+  },
+  {
+    id: "sample-a02",
+    slug: "sample-corporate-office",
+    title: "Sample corporate office",
+    titleAr: "مقر بنكي أو شركة كبرى توضيحي",
+    unitType: "Administrative",
+    offerType: "Lease",
+    areaSqm: 260,
+    intendedUses: ["Corporate office", "Operations"],
+    intendedUsesAr: ["بنوك", "شركات اتصالات", "توكيلات"],
+    image: "/brand/slider-01.jpg",
+    imagePosition: "right bottom",
+    imageAlt: "Trinity Mall",
+    description: "Illustrative sample for a corporate leasing enquiry.",
+    descriptionAr: "مسار توضيحي للبنوك وشركات الاتصالات والتوكيلات الكبرى بمساحات مرنة.",
+    isSampleData: true,
+  },
 ];
 
 export const unverifiedContact = {
   verified: true,
-  primaryPhone: "01222373445",
-  primaryPhoneTel: "+201222373445",
-  secondaryPhone: "01119027005",
-  secondaryPhoneTel: "+201119027005",
-  whatsappPhone: "201119027005",
-  channels: ["01222373445", "01119027005"],
+  primaryPhone: "01134193688",
+  primaryPhoneTel: "+201134193688",
+  secondaryPhone: "01222373445",
+  secondaryPhoneTel: "+201222373445",
+  whatsappPhone: "201134193688",
+  channels: ["01134193688", "01222373445"],
   email: "trinitymall.asyut@gmail.com",
   facebookUrl: "https://www.facebook.com/trinity.mall.new.asyut",
-  facebookHandle: "@trinity.mall.new.asyut",
+  facebookHandle: "trinity.mall.new.asyut",
   websiteUrl: "https://www.trinity-mall.shop",
-  googleMapsUrl:
-    "https://www.google.com/maps/search/?api=1&query=" +
-    encodeURIComponent("Trinity Mall New Assiut City opposite Traffic Department"),
-  workingHoursAr: "يومياً من 9:30 صباحاً (الجمعة إجازة)",
-  workingHoursEn: "Daily from 9:30 AM (Friday closed)",
+  googleMapsUrl: "https://maps.app.goo.gl/Z7hfwpeZk1fnKsX27",
+  googleMapsEmbedUrl:
+    "https://www.google.com/maps?q=Trinity+Mall,+New+Assiut,+Assiut+Governorate,+Egypt&output=embed",
+  workingHoursAr: "10 صباحاً – 12 منتصف الليل يومياً",
+  workingHoursEn: "10:00 AM – 12:00 AM daily",
+  openingDateAr: "1 يونيو 2027",
+  openingDateEn: "June 1, 2027",
   priceNoteAr: "السعر عند المعاينة والتفاوض",
-  priceNoteEn: "Price upon site inspection & negotiation",
-  paymentTermsAr: "مقدم 50% والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض",
-  paymentTermsEn: "50% down payment, balance over 1 or 2 years, price on enquiry at viewing",
+  priceNoteEn: "Price upon inspection and negotiation",
+  paymentTermsAr: "مقدم 50٪ والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض",
+  paymentTermsEn: "50% down payment, balance over 1 or 2 years, price upon inspection",
 };
 
-export const publishedLocation = "أسيوط الجديدة — أمام إدارة المرور";
+export const publishedLocation = "أسيوط الجديدة، أمام إدارة المرور مباشرة";

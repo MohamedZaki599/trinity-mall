@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { FaBars, FaPhone, FaTimes, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
+import { unverifiedContact } from "@/content/project";
+
+const WHATSAPP_URL =
+  `https://wa.me/${unverifiedContact.whatsappPhone}?text=` +
+  encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية");
 
 export function MobileNav() {
   const { tr } = useLanguage();
@@ -42,7 +48,7 @@ export function MobileNav() {
     { href: "/#opportunities", label: tr("الفرص", "Opportunities") },
     { href: "/units", label: tr("استكشف المساحات", "Explore spaces") },
     { href: "/corporate-partners", label: tr("شراكات الشركات", "Corporate") },
-    { href: "/contact", label: tr("ابدأ استفسارك", "Start enquiry") },
+    { href: "/contact", label: tr("تواصل معنا", "Contact") },
   ];
 
   return (
@@ -56,7 +62,7 @@ export function MobileNav() {
         aria-label={open ? tr("إغلاق القائمة", "Close menu") : tr("فتح القائمة", "Open menu")}
         onClick={() => setOpen((value) => !value)}
       >
-        <span aria-hidden>{open ? "✕" : "☰"}</span>
+        {open ? <FaTimes size={18} aria-hidden="true" /> : <FaBars size={18} aria-hidden="true" />}
       </button>
 
       <div id="mobile-menu" ref={panelRef} className="mobile-menu" hidden={!open}>
@@ -67,8 +73,22 @@ export function MobileNav() {
             </Link>
           ))}
           <div className="mobile-menu-contacts">
-            <a href="tel:+201222373445" dir="ltr" onClick={() => setOpen(false)}>01222373445</a>
-            <a href="tel:+201119027005" dir="ltr" onClick={() => setOpen(false)}>01119027005</a>
+            <a
+              href={`tel:${unverifiedContact.primaryPhoneTel}`}
+              onClick={() => setOpen(false)}
+            >
+              <FaPhone size={14} aria-hidden="true" />
+              <span dir="ltr">{unverifiedContact.primaryPhone}</span>
+            </a>
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+            >
+              <FaWhatsapp size={16} aria-hidden="true" />
+              <span>{tr("واتساب مباشر", "WhatsApp")}</span>
+            </a>
           </div>
         </nav>
       </div>

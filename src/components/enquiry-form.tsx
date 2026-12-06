@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef } from "react";
+import { FaArrowLeft, FaBuilding, FaCheckCircle, FaEnvelope, FaPhone, FaRulerCombined, FaUser } from "react-icons/fa";
 import { submitEnquiry } from "@/app/actions/enquiry";
 import { useLanguage } from "@/components/language-provider";
 import { initialEnquiryState } from "@/lib/leads/state";
@@ -11,7 +12,7 @@ const messages: Record<string, [string, string]> = {
   INVALID_PHONE: ["أدخل رقم هاتف مصريًا صحيحًا.", "Enter a valid Egyptian mobile number."],
   INVALID_EMAIL: ["أدخل بريدًا إلكترونيًا صحيحًا.", "Enter a valid email address."],
   INVALID_CATEGORY: ["اختر نوع الاستفسار.", "Choose an enquiry type."],
-  INVALID_AREA: ["أدخل مساحة صحيحة بالمتر المربع.", "Enter a valid area in m²."],
+  INVALID_AREA: ["أدخل مساحة صحيحة بالمتر.", "Enter a valid area in meters."],
   INVALID_MESSAGE: ["الرسالة طويلة جدًا.", "The message is too long."],
   CONSENT_REQUIRED: ["يرجى تأكيد الموافقة قبل الإرسال.", "Please confirm consent before submitting."],
   RATE_LIMITED: ["تم استلام طلبات كثيرة. حاول بعد قليل.", "Too many submissions. Please try again shortly."],
@@ -32,11 +33,14 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
   if (state.status === "success") {
     return (
       <div className="enquiry-form">
-        <p className="form-success" role="status">
-          {tr(
-            "تم استلام استفسارك. سيتواصل معك فريق Trinity Mall قريبًا.",
-            "Your enquiry was received. The Trinity Mall team will contact you shortly.",
-          )}
+        <p className="form-success form-success-v2" role="status">
+          <FaCheckCircle size={20} aria-hidden="true" />
+          <span>
+            {tr(
+              "تم استلام استفسارك. سيتواصل معك فريق Trinity Mall قريبًا.",
+              "Your enquiry was received. The Trinity Mall team will contact you shortly.",
+            )}
+          </span>
         </p>
       </div>
     );
@@ -74,7 +78,7 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
     <form className={`enquiry-form ${compact ? "compact" : ""}`} action={formAction} noValidate>
       <div className="form-grid">
         <label>
-          {tr("الاسم الكامل", "Full name")}
+          <span className="field-label-row"><FaUser size={12} aria-hidden="true" /> {tr("الاسم الكامل", "Full name")}</span>
           <input
             required
             name="name"
@@ -86,7 +90,7 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
         </label>
 
         <label>
-          {tr("رقم الهاتف", "Phone number")}
+          <span className="field-label-row"><FaPhone size={12} aria-hidden="true" /> {tr("رقم الهاتف", "Phone number")}</span>
           <input
             required
             name="phone"
@@ -101,7 +105,7 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
 
         {!compact && (
           <label>
-            {tr("البريد الإلكتروني", "Email")} <em>{tr("اختياري", "optional")}</em>
+            <span className="field-label-row"><FaEnvelope size={12} aria-hidden="true" /> {tr("البريد الإلكتروني", "Email")} <em>{tr("اختياري", "optional")}</em></span>
             <input
               name="email"
               type="email"
@@ -114,7 +118,7 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
         )}
 
         <label>
-          {tr("ما الذي تبحث عنه؟", "What are you looking for?")}
+          <span className="field-label-row">{tr("ما الذي تبحث عنه؟", "What are you looking for?")}</span>
           <select required name="category" defaultValue="" {...errorProps("category")}>
             <option value="" disabled>
               {tr("اختر المسار", "Choose a path")}
@@ -129,19 +133,19 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
         </label>
 
         <label>
-          {tr("طبيعة النشاط", "Business activity")}
+          <span className="field-label-row"><FaBuilding size={12} aria-hidden="true" /> {tr("طبيعة النشاط", "Business activity")}</span>
           <input
             name="business"
-            placeholder={tr("مثال: كافيه، مكتب، خدمات", "e.g. café, office, services")}
+            placeholder={tr("مثال: كافيه، مكتب، صيدلية، معرض", "e.g. café, office, services")}
           />
         </label>
 
         <label>
-          {tr("المساحة التقريبية", "Desired area")} <em>{tr("اختياري", "optional")}</em>
+          <span className="field-label-row"><FaRulerCombined size={12} aria-hidden="true" /> {tr("المساحة التقريبية", "Desired area")} <em>{tr("اختياري", "optional")}</em></span>
           <input
             name="area"
             inputMode="numeric"
-            placeholder={tr("بالمتر المربع", "in m²")}
+            placeholder={tr("تبدأ من 20 متر", "from 20 meters")}
             {...errorProps("area")}
           />
           {fieldMessage("area")}
@@ -192,10 +196,12 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
 
       <div className="form-submit">
         <button className="button button-gold" type="submit" disabled={pending}>
-          {pending
-            ? tr("جارٍ الإرسال…", "Sending…")
-            : tr("أرسل الاستفسار", "Send enquiry")}{" "}
-          <span>↗</span>
+          <span>
+            {pending
+              ? tr("جارٍ الإرسال…", "Sending…")
+              : tr("أرسل الاستفسار", "Send enquiry")}
+          </span>
+          <FaArrowLeft size={13} aria-hidden="true" />
         </button>
         <p>
           {tr(

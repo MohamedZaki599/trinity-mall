@@ -4,25 +4,30 @@
 
 ## Approved Facts
 - **Name:** Trinity Mall
-- **Location:** New Assiut City, in front of the Traffic Department, Assiut Governorate, Egypt (أسيوط الجديدة — أمام إدارة المرور)
+- **Location:** New Assiut City, directly in front of the Traffic Department, Assiut Governorate, Egypt (أسيوط الجديدة، أمام إدارة المرور مباشرة)
+- **Google Maps:** https://maps.app.goo.gl/Z7hfwpeZk1fnKsX27
 - **Website:** https://www.trinity-mall.shop
-- **Offerings:** Commercial and administrative spaces for sale or lease, plus a dedicated corporate route for banks, telecom operators, and commercial brands.
-- **Payment Terms:** مقدم 50% والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض (50% down payment, balance over 1 or 2 years, price upon inspection and negotiation). No fixed or per-meter numeric prices are published.
-- **Catalogue Note:** Sample spaces shown on `/units` are illustrative examples only; availability and terms are confirmed directly by management upon site inspection.
-- **Opening Hours:** 10:00 – 24:00
-- **Announced Opening Date:** 2027-06-01
+- **Scale & Structure:** Land area 1,958 m² (1,958 متر), floor area 1,250 m² (1,250 متر). Basement + Ground + 3 floors + Roof.
+- **Readiness & Handover:** Utilities and finishes are ready; immediate handover. Floors are open-plan (non-partitioned), ready for interior fit-out so each brand can apply its own interior identity.
+- **Units:** Commercial and administrative units starting from 20 m² (20 متر).
+- **Target Sectors:** Banks, telecom operators, major brands, car showrooms & dealerships, retail, sweets & bakeries, restaurants & cafés, pharmacies, supermarkets, and commercial investors.
+- **Payment Terms:** مقدم 50٪ والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض (50% down payment, balance over 1 or 2 years, price upon inspection and negotiation). No fixed or per-meter numeric prices are published.
+- **Future Rooftop Plan:** ملعب بادل وكيدز إريا قريباً (padel court and kids area coming soon — not currently built or available for lease).
+- **Opening Date:** 2027-06-01 (1 يونيو 2027)
+- **Opening Hours:** 10:00 – 24:00 daily (10 صباحاً – 12 منتصف الليل يومياً)
+- **Catalogue Note:** Sample spaces shown on `/units` are illustrative examples only until official unit inventory is finalized.
 
 ## Official Contact & Channels
-- **Primary Phone:** 01222373445 (`tel:+201222373445`)
-- **Secondary Phone:** 01119027005 (`tel:+201119027005`)
-- **WhatsApp:** https://wa.me/201119027005
+- **Primary Phone:** 01134193688 (`tel:+201134193688`)
+- **Alternative Phone (Website only):** 01222373445 (`tel:+201222373445`)
+- **WhatsApp:** https://wa.me/201134193688
 - **Email:** trinitymall.asyut@gmail.com
-- **Facebook:** https://www.facebook.com/trinity.mall.new.asyut (@trinity.mall.new.asyut)
+- **Facebook:** https://www.facebook.com/trinity.mall.new.asyut
 
 ## Public Pages
 - `/` — Main landing page and enquiry capture
 - `/units` — Illustrative commercial and administrative space examples
-- `/corporate-partners` — Corporate and bank site-visit requests
-- `/contact` — Full enquiry form and official contact details
+- `/corporate-partners` — Dedicated corporate, bank, and brand site-visit requests
+- `/contact` — Full enquiry form, official contact details, and embedded map
 - `/privacy` — Privacy Policy (under legal review)
 - `/terms` — Terms of Use (under legal review)
