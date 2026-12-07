@@ -65,7 +65,7 @@ export function MobileNav() {
         {open ? <FaTimes size={18} aria-hidden="true" /> : <FaBars size={18} aria-hidden="true" />}
       </button>
 
-      <div id="mobile-menu" ref={panelRef} className="mobile-menu" hidden={!open}>
+      <div id="mobile-menu" ref={panelRef} className={`mobile-menu ${open ? "mobile-menu-open" : ""}`}>
         <nav aria-label={tr("التنقل الرئيسي", "Main navigation")}>
           {links.map((link) => (
             <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>

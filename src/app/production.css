@@ -50,6 +50,12 @@
 .mobile-menu[hidden] {
   display: none;
 }
+.mobile-menu-open {
+  inset-inline-end: 0 !important;
+  right: 0 !important;
+  left: auto !important;
+  display: block !important;
+}
 .mobile-menu nav {
   display: grid;
   gap: 2px;
