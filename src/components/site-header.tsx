@@ -2,10 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { FaInstagram, FaPhone } from "react-icons/fa";
+import { FaEnvelope, FaFacebookF, FaInstagram, FaPhone, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
 import { MobileNav } from "@/components/mobile-nav";
 import { unverifiedContact } from "@/content/project";
+
+const WHATSAPP_URL =
+  `https://wa.me/${unverifiedContact.whatsappPhone}?text=` +
+  encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية");
 
 export function SiteHeader() {
   const { tr } = useLanguage();
@@ -32,16 +36,46 @@ export function SiteHeader() {
         </nav>
 
         <div className="header-actions">
-          <a
-            className="header-social-link"
-            href="https://www.instagram.com/trinitymall.new.asyut"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Instagram @trinitymall.new.asyut"
-            title="@trinitymall.new.asyut"
-          >
-            <FaInstagram size={16} aria-hidden="true" />
-          </a>
+          <div className="header-social-group" aria-label={tr("حسابات التواصل", "Social & contact links")}>
+            <a
+              className="header-social-link"
+              href={unverifiedContact.facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tr("فيسبوك", "Facebook")}
+              title={tr("فيسبوك", "Facebook")}
+            >
+              <FaFacebookF size={16} aria-hidden="true" />
+            </a>
+            <a
+              className="header-social-link"
+              href="https://www.instagram.com/trinitymall.new.asyut"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tr("إنستغرام", "Instagram")}
+              title={tr("إنستغرام", "Instagram")}
+            >
+              <FaInstagram size={16} aria-hidden="true" />
+            </a>
+            <a
+              className="header-social-link"
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tr("واتساب", "WhatsApp")}
+              title={tr("واتساب", "WhatsApp")}
+            >
+              <FaWhatsapp size={16} aria-hidden="true" />
+            </a>
+            <a
+              className="header-social-link"
+              href={`mailto:${unverifiedContact.email}`}
+              aria-label={tr("البريد الإلكتروني", "Email")}
+              title={tr("البريد الإلكتروني", "Email")}
+            >
+              <FaEnvelope size={16} aria-hidden="true" />
+            </a>
+          </div>
           <a
             className="header-phone-pill"
             href={`tel:${unverifiedContact.primaryPhoneTel}`}

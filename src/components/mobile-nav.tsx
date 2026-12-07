@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { FaBars, FaPhone, FaTimes, FaWhatsapp } from "react-icons/fa";
+import { FaBars, FaEnvelope, FaFacebookF, FaInstagram, FaPhone, FaTimes, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
 import { unverifiedContact } from "@/content/project";
 
@@ -80,15 +80,46 @@ export function MobileNav() {
               <FaPhone size={14} aria-hidden="true" />
               <span dir="ltr">{unverifiedContact.primaryPhone}</span>
             </a>
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-            >
-              <FaWhatsapp size={16} aria-hidden="true" />
-              <span>{tr("واتساب مباشر", "WhatsApp")}</span>
-            </a>
+            <div className="mobile-menu-socials" aria-label={tr("حسابات التواصل", "Social & contact links")}>
+              <a
+                href={unverifiedContact.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tr("فيسبوك", "Facebook")}
+                title={tr("فيسبوك", "Facebook")}
+                onClick={() => setOpen(false)}
+              >
+                <FaFacebookF size={16} aria-hidden="true" />
+              </a>
+              <a
+                href="https://www.instagram.com/trinitymall.new.asyut"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tr("إنستغرام", "Instagram")}
+                title={tr("إنستغرام", "Instagram")}
+                onClick={() => setOpen(false)}
+              >
+                <FaInstagram size={16} aria-hidden="true" />
+              </a>
+              <a
+                href={WHATSAPP_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tr("واتساب", "WhatsApp")}
+                title={tr("واتساب", "WhatsApp")}
+                onClick={() => setOpen(false)}
+              >
+                <FaWhatsapp size={16} aria-hidden="true" />
+              </a>
+              <a
+                href={`mailto:${unverifiedContact.email}`}
+                aria-label={tr("البريد الإلكتروني", "Email")}
+                title={tr("البريد الإلكتروني", "Email")}
+                onClick={() => setOpen(false)}
+              >
+                <FaEnvelope size={16} aria-hidden="true" />
+              </a>
+            </div>
           </div>
         </nav>
       </div>
