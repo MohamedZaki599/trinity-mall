@@ -1043,11 +1043,9 @@ html[dir="rtl"] .brand-slider-shade {
 @media (max-width: 900px) {
   .desktop-nav,
   .header-social-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.header-social-link {
+    display: none;
+  }
+  .header-social-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
