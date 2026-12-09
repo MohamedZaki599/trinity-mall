@@ -17,31 +17,33 @@ export function MobileNav() {
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (open) {
+      document.body.style.overflow = "hidden";
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (!panelRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
-        setOpen(false);
-      }
-    };
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          setOpen(false);
+          buttonRef.current?.focus();
+        }
+      };
+      const onPointerDown = (event: MouseEvent) => {
+        const target = event.target as Node;
+        if (!panelRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
+          setOpen(false);
+        }
+      };
 
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("mousedown", onPointerDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+      document.addEventListener("keydown", onKeyDown);
+      document.addEventListener("mousedown", onPointerDown);
 
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("mousedown", onPointerDown);
-      document.body.style.overflow = previousOverflow;
-    };
+      return () => {
+        document.removeEventListener("keydown", onKeyDown);
+        document.removeEventListener("mousedown", onPointerDown);
+        document.body.style.overflow = "";
+      };
+    } else {
+      document.body.style.overflow = "";
+    }
   }, [open]);
 
   const links = [
