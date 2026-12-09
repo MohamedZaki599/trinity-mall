@@ -38,10 +38,11 @@
 }
 .mobile-menu {
   position: fixed;
-  inset-inline-end: 0;
-  inset-inline-start: auto;
   top: 0;
+  right: 0;
   bottom: 0;
+  height: 100dvh;
+  height: 100vh;
   width: min(280px, calc(100vw - 32px));
   background: #0c1119;
   border: 1px solid var(--line);
@@ -56,11 +57,8 @@
   display: none;
 }
 .mobile-menu-open {
-  inset-inline-end: 0 !important;
-  right: 0 !important;
-  left: auto !important;
-  display: block !important;
   transform: translateX(0) !important;
+  display: block !important;
 }
 .mobile-menu nav {
   display: grid;
