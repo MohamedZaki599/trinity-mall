@@ -410,7 +410,7 @@ html[dir="rtl"] .brand-slider-shade {
 
 /* Tablet & Mobile Responsive Improvements */
 @media (max-width: 900px) {
-  .site-header nav {
+  .site-header > .site-header-inner > .desktop-nav {
     display: none;
   }
   .hero-v2 {

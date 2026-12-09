@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { FaBars, FaEnvelope, FaFacebookF, FaInstagram, FaPhone, FaTimes, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
@@ -53,6 +54,67 @@ export function MobileNav() {
     { href: "/contact", label: tr("تواصل معنا", "Contact") },
   ];
 
+  const menu = (
+    <div id="mobile-menu" ref={panelRef} className={`mobile-menu ${open ? "mobile-menu-open" : ""}`} hidden={!open}>
+      <nav aria-label={tr("التنقل الرئيسي", "Main navigation")}>
+        {links.map((link) => (
+          <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
+            {link.label}
+          </Link>
+        ))}
+        <div className="mobile-menu-contacts">
+          <a
+            href={`tel:${unverifiedContact.primaryPhoneTel}`}
+            onClick={() => setOpen(false)}
+          >
+            <FaPhone size={14} aria-hidden="true" />
+            <span dir="ltr">{unverifiedContact.primaryPhone}</span>
+          </a>
+          <div className="mobile-menu-socials" aria-label={tr("حسابات التواصل", "Social & contact links")}>
+            <a
+              href={unverifiedContact.facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tr("فيسبوك", "Facebook")}
+              title={tr("فيسبوك", "Facebook")}
+              onClick={() => setOpen(false)}
+            >
+              <FaFacebookF size={16} aria-hidden="true" />
+            </a>
+            <a
+              href="https://www.instagram.com/trinitymall.new.asyut"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tr("إنستغرام", "Instagram")}
+              title={tr("إنستغرام", "Instagram")}
+              onClick={() => setOpen(false)}
+            >
+              <FaInstagram size={16} aria-hidden="true" />
+            </a>
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={tr("واتساب", "WhatsApp")}
+              title={tr("واتساب", "WhatsApp")}
+              onClick={() => setOpen(false)}
+            >
+              <FaWhatsapp size={16} aria-hidden="true" />
+            </a>
+            <a
+              href={`mailto:${unverifiedContact.email}`}
+              aria-label={tr("البريد الإلكتروني", "Email")}
+              title={tr("البريد الإلكتروني", "Email")}
+              onClick={() => setOpen(false)}
+            >
+              <FaEnvelope size={16} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </nav>
+    </div>
+  );
+
   return (
     <div className="mobile-nav">
       <button
@@ -66,65 +128,7 @@ export function MobileNav() {
       >
         {open ? <FaTimes size={18} aria-hidden="true" /> : <FaBars size={18} aria-hidden="true" />}
       </button>
-
-      <div id="mobile-menu" ref={panelRef} className={`mobile-menu ${open ? "mobile-menu-open" : ""}`} hidden={!open}>
-        <nav aria-label={tr("التنقل الرئيسي", "Main navigation")}>
-          {links.map((link) => (
-            <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
-              {link.label}
-            </Link>
-          ))}
-          <div className="mobile-menu-contacts">
-            <a
-              href={`tel:${unverifiedContact.primaryPhoneTel}`}
-              onClick={() => setOpen(false)}
-            >
-              <FaPhone size={14} aria-hidden="true" />
-              <span dir="ltr">{unverifiedContact.primaryPhone}</span>
-            </a>
-            <div className="mobile-menu-socials" aria-label={tr("حسابات التواصل", "Social & contact links")}>
-              <a
-                href={unverifiedContact.facebookUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={tr("فيسبوك", "Facebook")}
-                title={tr("فيسبوك", "Facebook")}
-                onClick={() => setOpen(false)}
-              >
-                <FaFacebookF size={16} aria-hidden="true" />
-              </a>
-              <a
-                href="https://www.instagram.com/trinitymall.new.asyut"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={tr("إنستغرام", "Instagram")}
-                title={tr("إنستغرام", "Instagram")}
-                onClick={() => setOpen(false)}
-              >
-                <FaInstagram size={16} aria-hidden="true" />
-              </a>
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={tr("واتساب", "WhatsApp")}
-                title={tr("واتساب", "WhatsApp")}
-                onClick={() => setOpen(false)}
-              >
-                <FaWhatsapp size={16} aria-hidden="true" />
-              </a>
-              <a
-                href={`mailto:${unverifiedContact.email}`}
-                aria-label={tr("البريد الإلكتروني", "Email")}
-                title={tr("البريد الإلكتروني", "Email")}
-                onClick={() => setOpen(false)}
-              >
-                <FaEnvelope size={16} aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        </nav>
-      </div>
+      {open ? createPortal(menu, document.body) : null}
     </div>
   );
 }
