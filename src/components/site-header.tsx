@@ -49,7 +49,7 @@ export function SiteHeader() {
             </a>
             <a
               className="header-social-link"
-              href="https://www.instagram.com/trinitymall.new.asyut"
+              href="https://www.instagram.com/trinitymall.new.asyut/"
               target="_blank"
               rel="noopener noreferrer"
               aria-label={tr("إنستغرام", "Instagram")}

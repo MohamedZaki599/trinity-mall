@@ -15,11 +15,13 @@ export function MobileNav() {
   const { tr } = useLanguage();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
       document.body.style.overflow = "hidden";
+      closeButtonRef.current?.focus();
 
       const onKeyDown = (event: KeyboardEvent) => {
         if (event.key === "Escape") {
@@ -56,12 +58,34 @@ export function MobileNav() {
 
   const menu = (
     <div id="mobile-menu" ref={panelRef} className={`mobile-menu ${open ? "mobile-menu-open" : ""}`} hidden={!open}>
+      <div className="mobile-menu-header">
+        <span>{tr("القائمة", "Menu")}</span>
+        <button
+          ref={closeButtonRef}
+          type="button"
+          className="mobile-menu-close"
+          aria-label={tr("إغلاق القائمة", "Close menu")}
+          onClick={() => {
+            setOpen(false);
+            buttonRef.current?.focus();
+          }}
+        >
+          <FaTimes size={18} aria-hidden="true" />
+        </button>
+      </div>
       <nav aria-label={tr("التنقل الرئيسي", "Main navigation")}>
         {links.map((link) => (
           <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
             {link.label}
           </Link>
         ))}
+        <Link
+          className="button button-gold mobile-menu-inquiry"
+          href="/contact"
+          onClick={() => setOpen(false)}
+        >
+          {tr("ابدأ استفسارك", "Start enquiry")}
+        </Link>
         <div className="mobile-menu-contacts">
           <a
             href={`tel:${unverifiedContact.primaryPhoneTel}`}
@@ -82,7 +106,7 @@ export function MobileNav() {
               <FaFacebookF size={16} aria-hidden="true" />
             </a>
             <a
-              href="https://www.instagram.com/trinitymall.new.asyut"
+              href="https://www.instagram.com/trinitymall.new.asyut/"
               target="_blank"
               rel="noopener noreferrer"
               aria-label={tr("إنستغرام", "Instagram")}

@@ -67,7 +67,7 @@ export function SiteFooter() {
             </li>
             <li>
               <a
-                href="https://www.instagram.com/trinitymall.new.asyut"
+                href="https://www.instagram.com/trinitymall.new.asyut/"
                 target="_blank"
                 rel="noopener noreferrer"
               >

@@ -60,6 +60,36 @@
   transform: translateX(0) !important;
   display: block !important;
 }
+.mobile-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--gold-light);
+  font-size: 14px;
+  font-weight: 700;
+}
+.mobile-menu-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ivory);
+}
+.mobile-menu-close:hover,
+.mobile-menu-close:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold-light);
+}
 .mobile-menu nav {
   display: grid;
   gap: 2px;
@@ -74,6 +104,18 @@
 .mobile-menu a:focus-visible {
   background: var(--surface-2);
   color: var(--gold-light);
+}
+.mobile-menu .mobile-menu-inquiry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 10px;
+}
+.mobile-menu .mobile-menu-inquiry:hover,
+.mobile-menu .mobile-menu-inquiry:focus-visible {
+  background: var(--gold-light);
+  color: #17120a;
 }
 
 @media (max-width: 899px) {
@@ -94,10 +136,21 @@
 }
 .hp-field {
   position: absolute;
-  left: -9999px;
+  left: 0;
+  top: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hp-field input {
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
 }
 .form-submit button:disabled {
   opacity: 0.6;
@@ -640,6 +693,9 @@ html[dir="rtl"] .brand-slider-shade {
   padding-top: 6px;
 }
 .mobile-menu-socials a {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 44px;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -651,7 +707,7 @@ html[dir="rtl"] .brand-slider-shade {
 .header-social-link:focus-visible {
   border-color: var(--gold);
   background: var(--surface-2);
-  color: var(--ivory);
+  color: var(--gold-light);
 }
 .header-phone-pill {
   display: inline-flex;
@@ -1158,5 +1214,102 @@ html[dir="rtl"] .brand-slider-shade {
     inset-inline-end: 16px;
     width: 52px;
     height: 52px;
+  }
+}
+
+@media (max-width: 600px) {
+  .site-header-inner {
+    gap: 8px;
+  }
+  .site-header-inner .brand {
+    min-width: 0;
+  }
+  .site-header-inner .brand img {
+    height: 40px !important;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+  .header-actions > .button {
+    display: none;
+  }
+  .menu-toggle {
+    flex-shrink: 0;
+  }
+  .enquiry-form {
+    min-width: 0;
+  }
+  .enquiry-form input,
+  .enquiry-form select,
+  .enquiry-form textarea,
+  .catalogue-controls input,
+  .catalogue-controls select {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .consent {
+    align-items: flex-start !important;
+  }
+  .consent input {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    margin-top: 3px;
+  }
+  .form-submit .button {
+    width: 100%;
+  }
+  .contact-info-card,
+  .corp-fact-box,
+  .corp-sector-card,
+  .corp-why-item,
+  .corp-step-card,
+  .unit-card-copy {
+    min-width: 0;
+  }
+  .contact-card-primary,
+  .contact-card-secondary,
+  .footer-contact-list,
+  .footer-desc {
+    overflow-wrap: anywhere;
+  }
+  .mobile-menu {
+    width: min(300px, calc(100vw - 16px));
+  }
+  .brand-slider-stage {
+    min-height: 430px;
+  }
+  .brand-slider-overlay {
+    padding: 20px;
+  }
+  .brand-slider-desc,
+  .brand-slider-offer {
+    font-size: 13px;
+  }
+  .story-copy li {
+    grid-template-columns: 38px 1fr;
+  }
+  .unit-meta {
+    flex-wrap: wrap;
+  }
+  .unit-meta b {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+  .corp-cta-buttons {
+    width: 100%;
+  }
+  .corp-cta-buttons .button {
+    width: 100%;
+  }
+  .contact-layout-split,
+  .contact-form-panel,
+  .contact-map-panel,
+  .footer-grid {
+    min-width: 0;
+  }
+  .footer-bottom {
+    padding-bottom: 64px;
   }
 }
