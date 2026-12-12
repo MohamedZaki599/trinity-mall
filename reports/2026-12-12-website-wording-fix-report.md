@@ -96,6 +96,7 @@ The full lint failure is unrelated to the website wording changes and was not re
 - Main fix commit: `b1b3e69`
 - Report follow-up commit: `f0a2a90`
 - Final report commit: `fe31960`
+- Addendum commit: `f37839f`
 - Branch: `master`
 - Push status: Succeeded — the fix and report commits were pushed to `origin/master`.
 
