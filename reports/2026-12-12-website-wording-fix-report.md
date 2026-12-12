@@ -65,6 +65,7 @@ The initial combined repository search found 29 relevant matches across code and
 | `src/app/page.tsx` | 21-22, 45, 55, 57 | Updated all four homepage payment occurrences and replaced finishing/undivided wording with fully-finished copy; English copy was also changed to two years only. |
 | `public/llms.txt` | 11-15 | Updated readiness and payment wording to fully-finished and two-years-only copy. |
 | `public/brand/README.md` | 17 | Removed the suspended Instagram handle reference. |
+| `public/Trinity-Mall-Brand Arabic/README.md` | 37 | Removed the additional Instagram handle while retaining the Facebook handle. |
 
 No prices, phone numbers, padel/kids-area wording, or other contact details were changed.
 
@@ -83,6 +84,9 @@ The `trinity.mall.new.asyut` Facebook handle remains intentionally present and w
 | `npm run lint -- src` | Pass |
 | `npm run lint` (full repo) | Fail — 23 existing errors and 1 warning in `.github/skills/security-audit` CommonJS validation scripts due `@typescript-eslint/no-require-imports` and one unused warning |
 | `npm run build` | Pass |
+| Addendum post-fix source/public search | Pass — 0 wrong payment, finishing, and suspended Instagram matches |
+
+The correction addendum was rechecked after it was received. Facebook URLs and handles containing `trinity.mall.new.asyut` remain unchanged and are intentionally excluded from Instagram zero-result checks.
 
 The full lint failure is unrelated to the website wording changes and was not repaired because the requested scope prohibited unrelated changes.
 
@@ -91,5 +95,18 @@ The full lint failure is unrelated to the website wording changes and was not re
 - Branch: `master`
 - Main fix commit: `b1b3e69`
 - Report follow-up commit: `f0a2a90`
+- Final report commit: `fe31960`
 - Branch: `master`
-- Push status: Succeeded — both commits were pushed to `origin/master`.
+- Push status: Succeeded — the fix and report commits were pushed to `origin/master`.
+
+## 12 December 2026 Correction Addendum
+
+The Facebook handle `trinity.mall.new.asyut` belongs to the Facebook page and must remain unchanged.
+
+The remaining zero-result rule applies only to suspended Instagram content:
+
+- Remove `trinitymall.new.asyut` (no dot after `trinity`)
+- Remove every `instagram.com` link
+- Preserve `facebook.com/trinity.mall.new.asyut`
+
+The post-fix search was also expanded to include `من سنة إلى سنتين`, `جاهزة لتشطيب`, and `one or two years`. No matches for these phrases remained in the live website source or public copy.
