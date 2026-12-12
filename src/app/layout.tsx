@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     template: "%s | Trinity Mall",
   },
   description:
-    "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور، مع مسار مخصص للبنوك والشركات. مقدم 50% والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض.",
+    "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور، مع مسار مخصص للبنوك والشركات. مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض.",
   icons: {
     icon: "/brand/favicon.png",
     shortcut: "/brand/favicon.png",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     siteName: "Trinity Mall",
     title: "Trinity Mall | وحدات تجارية وإدارية في أسيوط الجديدة",
     description:
-      "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور. مقدم 50% والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض.",
+      "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور. مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض.",
     url: "/",
     locale: "ar_EG",
     images: [
@@ -82,7 +82,6 @@ const jsonLd = {
   hasMap: "https://maps.app.goo.gl/Z7hfwpeZk1fnKsX27",
   sameAs: [
     "https://www.facebook.com/trinity.mall.new.asyut",
-    "https://www.instagram.com/trinitymall.new.asyut",
   ],
 };
 

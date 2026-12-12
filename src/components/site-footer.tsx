@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { FaEnvelope, FaFacebookF, FaGlobe, FaInstagram, FaMapMarkerAlt, FaPhone, FaWhatsapp } from "react-icons/fa";
+import { FaEnvelope, FaFacebookF, FaGlobe, FaMapMarkerAlt, FaPhone, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
 import { unverifiedContact } from "@/content/project";
 
@@ -28,7 +28,7 @@ export function SiteFooter() {
           </Link>
           <p className="footer-desc">
             {tr(
-              "وحدات تجارية وإدارية في قلب أسيوط الجديدة أمام إدارة المرور مباشرة — تسليم فوري، مقدم 50٪ والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض.",
+              "وحدات تجارية وإدارية في قلب أسيوط الجديدة أمام إدارة المرور مباشرة — تسليم فوري، مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض.",
               "Commercial and administrative spaces in New Assiut City, opposite the Traffic Department.",
             )}
           </p>
@@ -63,16 +63,6 @@ export function SiteFooter() {
               <a href={unverifiedContact.facebookUrl} target="_blank" rel="noopener noreferrer">
                 <FaFacebookF size={14} aria-hidden="true" />
                 <span dir="ltr">{unverifiedContact.facebookHandle}</span>
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://www.instagram.com/trinitymall.new.asyut/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <FaInstagram size={15} aria-hidden="true" />
-                <span dir="ltr">@trinitymall.new.asyut</span>
               </a>
             </li>
             <li>

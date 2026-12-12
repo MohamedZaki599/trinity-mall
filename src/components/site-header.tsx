@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { FaEnvelope, FaFacebookF, FaInstagram, FaPhone, FaWhatsapp } from "react-icons/fa";
+import { FaEnvelope, FaFacebookF, FaPhone, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
 import { MobileNav } from "@/components/mobile-nav";
 import { unverifiedContact } from "@/content/project";
@@ -46,16 +46,6 @@ export function SiteHeader() {
               title={tr("فيسبوك", "Facebook")}
             >
               <FaFacebookF size={16} aria-hidden="true" />
-            </a>
-            <a
-              className="header-social-link"
-              href="https://www.instagram.com/trinitymall.new.asyut/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={tr("إنستغرام", "Instagram")}
-              title={tr("إنستغرام", "Instagram")}
-            >
-              <FaInstagram size={16} aria-hidden="true" />
             </a>
             <a
               className="header-social-link"

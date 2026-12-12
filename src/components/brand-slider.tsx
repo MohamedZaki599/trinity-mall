@@ -45,8 +45,8 @@ export function BrandSlider() {
           </p>
           <p className="brand-slider-offer">
             {tr(
-              "مقدم 50٪ والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض",
-              "50% down payment, balance over 1 or 2 years, price on enquiry at viewing",
+              "مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض",
+              "50% down payment, balance over two years, price on enquiry at viewing",
             )}
           </p>
           <div className="brand-slider-actions">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import { FaBars, FaEnvelope, FaFacebookF, FaInstagram, FaPhone, FaTimes, FaWhatsapp } from "react-icons/fa";
+import { FaBars, FaEnvelope, FaFacebookF, FaPhone, FaTimes, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
 import { unverifiedContact } from "@/content/project";
 
@@ -104,16 +104,6 @@ export function MobileNav() {
               onClick={() => setOpen(false)}
             >
               <FaFacebookF size={16} aria-hidden="true" />
-            </a>
-            <a
-              href="https://www.instagram.com/trinitymall.new.asyut/"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={tr("إنستغرام", "Instagram")}
-              title={tr("إنستغرام", "Instagram")}
-              onClick={() => setOpen(false)}
-            >
-              <FaInstagram size={16} aria-hidden="true" />
             </a>
             <a
               href={WHATSAPP_URL}

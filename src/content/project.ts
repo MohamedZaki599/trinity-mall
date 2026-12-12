@@ -48,7 +48,7 @@ export const units: MallUnit[] = [
     imagePosition: "right center",
     imageAlt: "Trinity Mall",
     description: "Illustrative sample for a retail-focused ownership enquiry.",
-    descriptionAr: "مسار توضيحي للتملّك التجاري — الأدوار غير مقسمة وجاهزة للتشطيب حسب هوية كل نشاط.",
+    descriptionAr: "وحدات تجارية وإدارية بمساحات مختلفة، والمبنى متشطّب بالكامل بأعلى مستوى — كل براند يختار المساحة المناسبة ويضع هويته في الجزء الذي يمتلكه أو يستأجره.",
     isSampleData: true,
   },
   {
@@ -82,7 +82,7 @@ export const units: MallUnit[] = [
     imagePosition: "left top",
     imageAlt: "Trinity Mall",
     description: "Illustrative sample for an administrative ownership enquiry.",
-    descriptionAr: "مسار توضيحي لتملّك المساحات الإدارية — تسليم فوري وجاهز لتنفيذ هوية شركتك الداخلية.",
+    descriptionAr: "مسار توضيحي لتملّك المساحات الإدارية — المبنى متشطّب بالكامل بأعلى مستوى، وتسليم فوري لتطبيق هوية شركتك الداخلية.",
     isSampleData: true,
   },
   {
@@ -125,8 +125,8 @@ export const unverifiedContact = {
   openingDateEn: "June 1, 2027",
   priceNoteAr: "السعر عند المعاينة والتفاوض",
   priceNoteEn: "Price upon inspection and negotiation",
-  paymentTermsAr: "مقدم 50٪ والباقي على سنة أو سنتين، والسعر عند المعاينة والتفاوض",
-  paymentTermsEn: "50% down payment, balance over 1 or 2 years, price upon inspection",
+  paymentTermsAr: "مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض",
+  paymentTermsEn: "50% down payment, balance over two years, price upon inspection",
 };
 
 export const publishedLocation = "أسيوط الجديدة، أمام إدارة المرور مباشرة";
