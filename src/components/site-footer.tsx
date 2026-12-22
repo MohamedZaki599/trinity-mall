@@ -30,7 +30,7 @@ export function SiteFooter() {
           </Link>
           <p className="footer-desc">
             {tr(
-              "وحدات تجارية وإدارية في قلب أسيوط الجديدة أمام إدارة المرور مباشرة — تسليم فوري، مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض.",
+              "وحدات تجارية وإدارية في قلب أسيوط الجديدة أمام إدارة المرور مباشرة — استلام فوري: توقّع وابدأ تجهيز محلك فوراً، مقدم 50٪ والباقي على سنتين.",
               "Commercial and administrative spaces in New Assiut City, opposite the Traffic Department.",
             )}
           </p>

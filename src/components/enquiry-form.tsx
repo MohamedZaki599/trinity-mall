@@ -4,6 +4,7 @@ import { startTransition, useActionState, useEffect, useId, useRef, useState } f
 import { FaArrowLeft, FaBuilding, FaCheckCircle, FaEnvelope, FaPhone, FaRulerCombined, FaUser } from "react-icons/fa";
 import { submitEnquiry } from "@/app/actions/enquiry";
 import { useLanguage } from "@/components/language-provider";
+import { trackMetaEvent } from "@/components/meta-pixel";
 import { initialEnquiryState, isEnquiryOperationId, type EnquiryState } from "@/lib/leads/state";
 import type { EnquiryField } from "@/lib/validation/enquiry";
 
@@ -62,7 +63,10 @@ function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: (
   const [state, formAction, pending] = useActionState(async (previous: EnquiryState, data: FormData) => {
     try {
       const result = await submitEnquiry(previous, data);
-      if (result.status === "success") forgetOperation(data.get("operation_id"));
+      if (result.status === "success") {
+        forgetOperation(data.get("operation_id"));
+        trackMetaEvent("Lead");
+      }
       return result;
     } catch {
       return { status: "error", fields: {}, form: "SERVER_ERROR" } satisfies EnquiryState;

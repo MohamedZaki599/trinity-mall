@@ -55,8 +55,8 @@ export function UnitDetail({ unit }: { unit: MallUnit }) {
             </dl>
             <div className="detail-note">
               {tr(
-                "بيانات تجريبية توضيحية فقط لحين اعتماد قائمة الوحدات الرسمية — المساحات تبدأ من 20 متر، والسعر عند المعاينة والتفاوض (مقدم 50٪ والباقي على سنتين).",
-                "Illustrative demo data only — spaces start from 20 meters, price upon inspection.",
+                "بيانات تجريبية توضيحية فقط لحين اعتماد قائمة الوحدات الرسمية — المساحات تبدأ من 20 متر، ومقدم 50٪ والباقي على سنتين — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.",
+                "Illustrative demo data only — spaces start from 20 meters, 50% down payment, balance over two years — immediate handover: sign and start fitting out right away.",
               )}
             </div>
             <Link className="button button-gold" href="/contact">

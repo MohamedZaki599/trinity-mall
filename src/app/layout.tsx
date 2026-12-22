@@ -4,7 +4,10 @@ import "./overrides.css";
 import "./production.css";
 import { FloatingWhatsApp } from "@/components/floating-whatsapp";
 import { LanguageProvider } from "@/components/language-provider";
+import { MetaPixel } from "@/components/meta-pixel";
 import { siteUrl } from "@/lib/env";
+
+const enableMetaPixel = process.env.TRINITY_LEAD_INTEGRATION_TEST !== "1";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -13,7 +16,7 @@ export const metadata: Metadata = {
     template: "%s | Trinity Mall",
   },
   description:
-    "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور، مع مسار مخصص للبنوك والشركات. مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض.",
+    "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور، مع مسار مخصص للبنوك والشركات. مقدم 50٪ والباقي على سنتين — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.",
   icons: {
     icon: "/brand/favicon.png",
     shortcut: "/brand/favicon.png",
@@ -25,7 +28,7 @@ export const metadata: Metadata = {
     siteName: "Trinity Mall",
     title: "Trinity Mall | وحدات تجارية وإدارية في أسيوط الجديدة",
     description:
-      "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور. مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض.",
+      "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور. مقدم 50٪ والباقي على سنتين — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.",
     url: "/",
     locale: "ar_EG",
     images: [
@@ -100,6 +103,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {children}
           <FloatingWhatsApp />
         </LanguageProvider>
+        {enableMetaPixel ? <MetaPixel /> : null}
       </body>
     </html>
   );

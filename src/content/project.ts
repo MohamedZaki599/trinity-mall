@@ -30,7 +30,7 @@ export const projectFacts: ProjectFact[] = [
   { label: "مساحة الأرض", value: "1,958 متر", source: "facts-trinity-Mall.md", verificationStatus: "published-claim", publicDisplay: true },
   { label: "مساحة الدور", value: "1,250 متر", source: "facts-trinity-Mall.md", verificationStatus: "published-claim", publicDisplay: true },
   { label: "التكوين المعماري", value: "بدروم + أرضي + 3 أدوار + روف", source: "facts-trinity-Mall.md", verificationStatus: "published-claim", publicDisplay: true },
-  { label: "المساحات", value: "تبدأ من 20 متر — تسليم فوري", source: "facts-trinity-Mall.md", verificationStatus: "published-claim", publicDisplay: true },
+  { label: "المساحات", value: "تبدأ من 20 متر — استلام فوري: توقّع وابدأ تجهيز محلك فوراً", source: "facts-trinity-Mall.md", verificationStatus: "published-claim", publicDisplay: true },
 ];
 
 export const units: MallUnit[] = [
@@ -48,7 +48,7 @@ export const units: MallUnit[] = [
     imagePosition: "right center",
     imageAlt: "Trinity Mall",
     description: "Illustrative sample for a retail-focused ownership enquiry.",
-    descriptionAr: "وحدات تجارية وإدارية بمساحات مختلفة، والمبنى متشطّب بالكامل بأعلى مستوى — كل براند يختار المساحة المناسبة ويضع هويته في الجزء الذي يمتلكه أو يستأجره.",
+    descriptionAr: "وحدات تجارية وإدارية بمساحات مختلفة — الوحدات تُسلَّم هيكلاً مفتوحاً جاهزاً لتجهيز كل براند بهويته، بنقاط كهرباء ومياه وصرف شغالة وواجهات زجاجية — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.",
     isSampleData: true,
   },
   {
@@ -82,7 +82,7 @@ export const units: MallUnit[] = [
     imagePosition: "left top",
     imageAlt: "Trinity Mall",
     description: "Illustrative sample for an administrative ownership enquiry.",
-    descriptionAr: "مسار توضيحي لتملّك المساحات الإدارية — المبنى متشطّب بالكامل بأعلى مستوى، وتسليم فوري لتطبيق هوية شركتك الداخلية.",
+    descriptionAr: "مسار توضيحي لتملّك المساحات الإدارية — الوحدات تُسلَّم هيكلاً مفتوحاً جاهزاً لتجهيز كل براند بهويته، بنقاط كهرباء ومياه وصرف شغالة وواجهات زجاجية — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.",
     isSampleData: true,
   },
   {
@@ -123,10 +123,8 @@ export const unverifiedContact = {
   workingHoursEn: "10:00 AM – 12:00 AM daily",
   openingDateAr: "1 يونيو 2027",
   openingDateEn: "June 1, 2027",
-  priceNoteAr: "السعر عند المعاينة والتفاوض",
-  priceNoteEn: "Price upon inspection and negotiation",
-  paymentTermsAr: "مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض",
-  paymentTermsEn: "50% down payment, balance over two years, price upon inspection",
+  paymentTermsAr: "مقدم 50٪ والباقي على سنتين",
+  paymentTermsEn: "50% down payment, balance over two years",
 };
 
 export const publishedLocation = "أسيوط الجديدة، أمام إدارة المرور مباشرة";
