@@ -8,6 +8,69 @@
       "when": 1795472233087,
       "tag": "0000_last_goblin_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797270334890,
+      "tag": "0001_outstanding_betty_ross",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797677971081,
+      "tag": "0002_enquiry_submission_operation",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797682767840,
+      "tag": "0003_lead_notification_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797757042540,
+      "tag": "0004_crm_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797770419708,
+      "tag": "0005_lead_pipeline",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797794352170,
+      "tag": "0006_operational_sales",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797853101544,
+      "tag": "0007_crm_targets",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797853997372,
+      "tag": "0008_target_measurement_periods",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797928838630,
+      "tag": "0009_privileged_mfa",
+      "breakpoints": true
     }
   ]
 }

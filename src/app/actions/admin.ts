@@ -1,92 +1,92 @@
-"use server";
+﻿"use server";
 
-import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getDb } from "@/db";
-import { auditEvents, enquiries, enquiryStatuses } from "@/db/schema";
+import { permits } from "@/db/crm-auth";
+import { deleteDemoLeads, saveLeadFollowUp, softDeleteLead } from "@/db/lead-writes";
 import { assertAdmin } from "@/lib/auth/session";
+import { parseCairoDateTimeLocal } from "@/lib/datetime/cairo";
 
-const statusSchema = z.enum(enquiryStatuses);
+const sessionExpiredLogin = "/admin/login?reason=session";
 
-export async function updateLeadStatus(
-  id: string,
-  status: string,
-): Promise<{ ok: boolean }> {
+export type FollowUpActionState = {
+  status: "idle" | "success" | "error";
+  error?: "unauthorized" | "forbidden" | "invalid" | "not_found" | "server";
+};
+
+export async function updateLeadFollowUp(
+  _previousState: FollowUpActionState,
+  formData: FormData,
+): Promise<FollowUpActionState> {
   const auth = await assertAdmin();
-  if (!auth.ok) return { ok: false };
+  if (!auth.ok) return { status: "error", error: "unauthorized" };
 
-  const db = getDb();
-  const parsedId = z.uuid().safeParse(id);
-  const parsedStatus = statusSchema.safeParse(status);
-  if (!parsedId.success || !parsedStatus.success) return { ok: false };
+  const parsedId = z.uuid().safeParse(String(formData.get("id") ?? ""));
+  const assignment = formData.get("assignedUserId");
+  if (assignment !== null && !permits(auth.user.role, "assign")) {
+    return { status: "error", error: "forbidden" };
+  }
+  const parsedAssignment = z.uuid().or(z.literal("")).nullable().safeParse(assignment);
+  const parsedDate = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    .or(z.literal(""))
+    .safeParse(formData.get("nextFollowUpAt"));
 
-  const [current] = await db
-    .select({ status: enquiries.status })
-    .from(enquiries)
-    .where(eq(enquiries.id, parsedId.data))
-    .limit(1);
+  if (!parsedId.success || !parsedAssignment.success || !parsedDate.success) {
+    return { status: "error", error: "invalid" };
+  }
 
-  if (!current) return { ok: false };
+  const nextFollowUpAt = parsedDate.data ? parseCairoDateTimeLocal(parsedDate.data) : null;
+  if (parsedDate.data && !nextFollowUpAt) return { status: "error", error: "invalid" };
 
-  await db
-    .update(enquiries)
-    .set({ status: parsedStatus.data })
-    .where(eq(enquiries.id, parsedId.data));
-
-  await db.insert(auditEvents).values({
-    enquiryId: parsedId.data,
-    actor: auth.email,
-    action: "enquiry.status_changed",
-    fromStatus: current.status,
-    toStatus: parsedStatus.data,
-  });
+  // A field that matches the displayed starting value is not an edit.
+  try {
+    const found = await saveLeadFollowUp(parsedId.data, auth.hash, {
+      assignedUserId: parsedAssignment.data === null ||
+        parsedAssignment.data === formData.get("originalAssignedUserId")
+        ? undefined : parsedAssignment.data || null,
+      nextFollowUpAt: parsedDate.data === formData.get("originalNextFollowUpAt")
+        ? undefined : nextFollowUpAt,
+    });
+    if (!found) return { status: "error", error: "not_found" };
+  } catch {
+    console.error("lead_follow_up_failed");
+    return { status: "error", error: "server" };
+  }
 
   revalidatePath("/admin/leads");
-  return { ok: true };
+  revalidatePath(`/admin/leads/${parsedId.data}`);
+  return { status: "success" };
 }
 
 export async function deleteLead(formData: FormData): Promise<void> {
   const auth = await assertAdmin();
-  if (!auth.ok) return;
+  if (!auth.ok) redirect(sessionExpiredLogin);
 
-  const db = getDb();
   const parsed = z.uuid().safeParse(String(formData.get("id") ?? ""));
   if (!parsed.success) return;
 
-  const [current] = await db
-    .select({ status: enquiries.status })
-    .from(enquiries)
-    .where(eq(enquiries.id, parsed.data))
-    .limit(1);
-
-  if (!current) return;
-
-  await db
-    .update(enquiries)
-    .set({ deletedAt: new Date() })
-    .where(eq(enquiries.id, parsed.data));
-
-  await db.insert(auditEvents).values({
-    enquiryId: parsed.data,
-    actor: auth.email,
-    action: "enquiry.deleted",
-    fromStatus: current.status,
-  });
+  try {
+    await softDeleteLead(parsed.data, auth.hash);
+  } catch {
+    throw new Error("Lead deletion failed");
+  }
 
   revalidatePath("/admin/leads");
+  revalidatePath(`/admin/leads/${parsed.data}`);
 }
 
 export async function removeDemoLeads(): Promise<void> {
   const auth = await assertAdmin();
-  if (!auth.ok) return;
-
-  const db = getDb();
-  await db.delete(enquiries).where(eq(enquiries.isDemo, true));
-  await db.insert(auditEvents).values({
-    actor: auth.email,
-    action: "enquiry.demo_removed",
-  });
+  if (!auth.ok) redirect(sessionExpiredLogin);
+  if (!permits(auth.user.role, "demoCleanup")) return;
+  try {
+    await deleteDemoLeads(auth.hash);
+  } catch {
+    throw new Error("Demo lead removal failed");
+  }
 
   revalidatePath("/admin/leads");
 }

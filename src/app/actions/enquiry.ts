@@ -1,14 +1,12 @@
 "use server";
 
-import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { getDb } from "@/db";
-import { auditEvents, enquiries } from "@/db/schema";
+import { compareLeadSubmission, createLead } from "@/db/lead-writes";
 import { POLICY_VERSION } from "@/content/legal";
-import { sendLeadEmail } from "@/lib/email";
+import { processLeadNotifications } from "@/lib/lead-notification-processor";
 import { requestIpHash } from "@/lib/ip";
-import type { EnquiryState } from "@/lib/leads/state";
+import { isEnquiryOperationId, type EnquiryState } from "@/lib/leads/state";
 import { isRateLimited } from "@/lib/rate-limit";
 import { parseEnquiryInput } from "@/lib/validation/enquiry";
 
@@ -26,7 +24,7 @@ export async function submitEnquiry(
   formData: FormData,
 ): Promise<EnquiryState> {
   // Bots fill hidden fields; drop silently so they do not learn the rule.
-  if (field(formData, "company_website")) return { status: "success", id: "ignored" };
+  if (field(formData, "company_website")) return { status: "success" };
 
   const renderedAt = Number(field(formData, "rendered_at"));
   if (Number.isFinite(renderedAt) && renderedAt > 0) {
@@ -50,73 +48,52 @@ export async function submitEnquiry(
 
   if (!parsed.ok) return { status: "error", fields: parsed.fields };
 
-  const requestHeaders = await headers();
-  const ipHash = await requestIpHash();
+  const operationId = field(formData, "operation_id");
+  if (!isEnquiryOperationId(operationId) || formData.getAll("operation_id").length !== 1) {
+    return { status: "error", fields: {}, form: "INVALID_OPERATION" };
+  }
 
-  const db = getDb();
-
+  const submission = {
+    ...parsed.value,
+    submissionOperationId: operationId,
+    consentPolicyVersion: POLICY_VERSION,
+  };
+  const createdAt = new Date();
+  let id: string;
   try {
+    const requestHeaders = await headers();
+    const ipHash = await requestIpHash();
     const limited = await isRateLimited([
       { key: `enquiry:ip:${ipHash}`, limit: 5, windowMs: TEN_MINUTES },
       { key: `enquiry:ipday:${ipHash}`, limit: 30, windowMs: ONE_DAY },
       { key: `enquiry:phone:${parsed.value.phoneE164}`, limit: 3, windowMs: ONE_HOUR },
     ]);
 
-    if (limited) return { status: "error", fields: {}, form: "RATE_LIMITED" };
-
-    const createdAt = new Date();
-    const [inserted] = await db
-      .insert(enquiries)
-      .values({
-        name: parsed.value.name,
-        phoneE164: parsed.value.phoneE164,
-        email: parsed.value.email,
-        category: parsed.value.category,
-        business: parsed.value.business,
-        areaSqm: parsed.value.areaSqm,
-        message: parsed.value.message,
-        locale: parsed.value.locale,
-        source: "website",
-        consentAt: createdAt,
-        consentPolicyVersion: POLICY_VERSION,
-        ipHash,
-        userAgent: requestHeaders.get("user-agent")?.slice(0, 300) ?? null,
-      })
-      .returning({ id: enquiries.id });
-
-    if (!inserted) throw new Error("Enquiry insert returned no row");
-
-    await db.insert(auditEvents).values({
-      enquiryId: inserted.id,
-      actor: "visitor",
-      action: "enquiry.created",
-      toStatus: "new",
-      metadata: { source: "website", locale: parsed.value.locale },
+    const created = limited ? null : await createLead({
+      ...submission,
+      consentAt: createdAt,
+      ipHash,
+      userAgent: requestHeaders.get("user-agent")?.slice(0, 300) ?? null,
     });
-
-    after(async () => {
-      try {
-        await sendLeadEmail({
-          id: inserted.id,
-          ...parsed.value,
-          createdAt,
-        });
-        await db
-          .update(enquiries)
-          .set({ emailSentAt: new Date(), emailError: null })
-          .where(eq(enquiries.id, inserted.id));
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown email error";
-        await db
-          .update(enquiries)
-          .set({ emailError: message.slice(0, 500) })
-          .where(eq(enquiries.id, inserted.id));
-      }
-    });
-
-    return { status: "success", id: inserted.id };
-  } catch (error) {
-    console.error("enquiry_submission_failed", error);
+    if (!created) {
+      const result = await compareLeadSubmission(submission);
+      if (result === "replay") return { status: "success" };
+      if (result === "conflict") return { status: "error", fields: {}, form: "OPERATION_CONFLICT" };
+      if (limited) return { status: "error", fields: {}, form: "RATE_LIMITED" };
+      throw new Error("Enquiry creation returned neither a notification event nor an existing operation");
+    }
+    id = created;
+  } catch {
+    console.error("enquiry_submission_failed");
     return { status: "error", fields: {}, form: "SERVER_ERROR" };
   }
+
+  after(async () => {
+    try {
+      await processLeadNotifications(id);
+    } catch {
+      console.error("enquiry_notification_processing_failed");
+    }
+  });
+  return { status: "success" };
 }

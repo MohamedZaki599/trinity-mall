@@ -1,0 +1,2 @@
+ALTER TABLE "enquiries" ADD COLUMN "submission_operation_id" uuid;--> statement-breakpoint
+ALTER TABLE "enquiries" ADD CONSTRAINT "enquiries_submission_operation_id_unique" UNIQUE("submission_operation_id");

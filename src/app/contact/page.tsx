@@ -121,13 +121,11 @@ export default function ContactPage() {
             <h2>موقعنا في أسيوط الجديدة</h2>
             <p>{publishedLocation}</p>
             <div className="contact-map-frame">
-              <iframe
-                src={unverifiedContact.googleMapsEmbedUrl}
-                title="موقع Trinity Mall على خرائط جوجل"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
+              <div className="map-preview">
+                <FaMapMarkerAlt size={30} aria-hidden="true" />
+                <strong>Trinity Mall</strong>
+                <span>{publishedLocation}</span>
+              </div>
             </div>
             <a
               className="button button-outline contact-map-btn"

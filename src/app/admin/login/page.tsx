@@ -12,14 +12,14 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[]; reason?: string | string[] }>;
 }) {
   const params = await searchParams;
   const next = safeAdminPath(typeof params.next === "string" ? params.next : undefined);
 
   return (
     <main className="inner-page" id="main">
-      <LoginForm next={next} />
+      <LoginForm next={next} sessionExpired={params.reason === "session"} />
     </main>
   );
 }

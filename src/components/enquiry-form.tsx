@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
 import { FaArrowLeft, FaBuilding, FaCheckCircle, FaEnvelope, FaPhone, FaRulerCombined, FaUser } from "react-icons/fa";
 import { submitEnquiry } from "@/app/actions/enquiry";
 import { useLanguage } from "@/components/language-provider";
-import { initialEnquiryState } from "@/lib/leads/state";
+import { initialEnquiryState, isEnquiryOperationId, type EnquiryState } from "@/lib/leads/state";
 import type { EnquiryField } from "@/lib/validation/enquiry";
 
 const messages: Record<string, [string, string]> = {
@@ -18,17 +18,72 @@ const messages: Record<string, [string, string]> = {
   RATE_LIMITED: ["تم استلام طلبات كثيرة. حاول بعد قليل.", "Too many submissions. Please try again shortly."],
   SPAM_REJECTED: ["تعذّر إرسال النموذج. حاول مرة أخرى.", "We could not submit the form. Please try again."],
   SERVER_ERROR: ["حدث خطأ غير متوقع. حاول لاحقًا.", "Something went wrong. Please try again later."],
+  INVALID_OPERATION: ["تعذّر بدء الإرسال. أعد تحميل الصفحة وحاول مرة أخرى.", "We could not start the submission. Reload the page and try again."],
+  OPERATION_CONFLICT: ["تختلف هذه التفاصيل عن الإرسال السابق. أعد إدخال التفاصيل الأصلية أو ابدأ استفسارًا جديدًا.", "These details differ from the previous submission. Re-enter the original details or start a new enquiry."],
 };
 
 export function EnquiryForm({ compact = false }: { compact?: boolean }) {
+  const [version, setVersion] = useState(0);
+  return <EnquiryFormSession key={version} compact={compact} restart={() => setVersion((current) => current + 1)} />;
+}
+
+function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: () => void }) {
   const { tr, locale } = useLanguage();
-  const [state, formAction, pending] = useActionState(submitEnquiry, initialEnquiryState);
-  const renderedAtRef = useRef<HTMLInputElement>(null);
+  const storageKey = compact ? "trinity-enquiry-home" : "trinity-enquiry-contact";
+  const [session, setSession] = useState({ operationId: "", renderedAt: "", recovered: false });
+  const submitting = useRef(false);
   const uid = useId();
 
   useEffect(() => {
-    if (renderedAtRef.current) renderedAtRef.current.value = String(Date.now());
-  }, []);
+    let saved = "";
+    try {
+      saved = sessionStorage.getItem(storageKey) ?? "";
+    } catch {
+      // The current form can still be retried when browser storage is unavailable.
+    }
+    const recovered = isEnquiryOperationId(saved);
+    // Initialise browser-only values after hydration and keep them for this mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSession({
+      operationId: recovered ? saved : crypto.randomUUID(),
+      renderedAt: String(Date.now()),
+      recovered,
+    });
+  }, [storageKey]);
+
+  function forgetOperation(operationId: FormDataEntryValue | null) {
+    try {
+      if (sessionStorage.getItem(storageKey) === operationId) sessionStorage.removeItem(storageKey);
+    } catch {
+      // The in-memory form session can still be reset.
+    }
+  }
+
+  const [state, formAction, pending] = useActionState(async (previous: EnquiryState, data: FormData) => {
+    try {
+      const result = await submitEnquiry(previous, data);
+      if (result.status === "success") forgetOperation(data.get("operation_id"));
+      return result;
+    } catch {
+      return { status: "error", fields: {}, form: "SERVER_ERROR" } satisfies EnquiryState;
+    } finally {
+      submitting.current = false;
+    }
+  }, initialEnquiryState);
+
+  const newEnquiry = (
+    <button
+      type="button"
+      className="button button-gold"
+      disabled={pending}
+      onClick={() => {
+        forgetOperation(session.operationId);
+        restart();
+      }}
+    >
+      {tr("ابدأ استفسارًا جديدًا", "Start a new enquiry")}
+    </button>
+  );
 
   if (state.status === "success") {
     return (
@@ -42,6 +97,7 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
             )}
           </span>
         </p>
+        {newEnquiry}
       </div>
     );
   }
@@ -75,7 +131,31 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
   ];
 
   return (
-    <form className={`enquiry-form ${compact ? "compact" : ""}`} action={formAction} noValidate>
+    <form
+      className={`enquiry-form ${compact ? "compact" : ""}`}
+      method="post"
+      onSubmit={(event) => {
+        // Dispatch explicitly so React's automatic form reset does not clear
+        // any fields when the server returns an ordinary error result.
+        event.preventDefault();
+        if (!session.operationId || pending || submitting.current) return;
+        const data = new FormData(event.currentTarget);
+        submitting.current = true;
+        try {
+          sessionStorage.setItem(storageKey, session.operationId);
+        } catch {
+          // Keep the operation in the mounted form if storage is unavailable.
+        }
+        startTransition(() => formAction(data));
+      }}
+      noValidate
+    >
+      {session.recovered && (
+        <p>{tr(
+          "لإعادة محاولة الإرسال السابق، أدخل التفاصيل نفسها. لإرسال طلب مختلف، ابدأ استفسارًا جديدًا.",
+          "To retry the previous submission, enter the same details. To send a different request, start a new enquiry.",
+        )}</p>
+      )}
       <div className="form-grid">
         <label>
           <span className="field-label-row"><FaUser size={12} aria-hidden="true" /> {tr("الاسم الكامل", "Full name")}</span>
@@ -186,7 +266,8 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
         </label>
       </div>
       <input type="hidden" name="locale" value={locale} />
-      <input ref={renderedAtRef} type="hidden" name="rendered_at" defaultValue="" />
+      <input type="hidden" name="rendered_at" value={session.renderedAt} />
+      <input type="hidden" name="operation_id" value={session.operationId} />
 
       {state.status === "error" && state.form && (
         <p className="form-error" role="alert">
@@ -195,7 +276,7 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
       )}
 
       <div className="form-submit">
-        <button className="button button-gold" type="submit" disabled={pending}>
+        <button className="button button-gold" type="submit" disabled={pending || !session.operationId}>
           <span>
             {pending
               ? tr("جارٍ الإرسال…", "Sending…")
@@ -203,6 +284,9 @@ export function EnquiryForm({ compact = false }: { compact?: boolean }) {
           </span>
           <FaArrowLeft size={13} aria-hidden="true" />
         </button>
+        <span role="status" className="sr-only">{pending ? tr("جارٍ الإرسال…", "Sending…") : ""}</span>
+        {(session.recovered || (state.status === "error"
+          && (state.form === "OPERATION_CONFLICT" || state.form === "SERVER_ERROR"))) && newEnquiry}
         <p>
           {tr(
             "بياناتك تُستخدم للرد على استفسارك فقط.",

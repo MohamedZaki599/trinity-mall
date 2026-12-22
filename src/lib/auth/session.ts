@@ -1,50 +1,85 @@
 import "server-only";
-import { getIronSession, type SessionOptions } from "iron-session";
+import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { env } from "@/lib/env";
-import { ADMIN_SESSION_MAX_AGE, SESSION_COOKIE, type AdminSession } from "@/lib/auth/types";
+import { sql } from "drizzle-orm";
+import { getDb } from "@/db";
+import { currentIdentity } from "@/db/crm-auth";
+import { ADMIN_SESSION_MAX_AGE, SESSION_COOKIE } from "@/lib/auth/types";
+import { encryptMfa, newMfaSecret } from "@/lib/auth/mfa-crypto.mjs";
 
-export { SESSION_COOKIE, type AdminSession };
-
-function options(): SessionOptions {
-  return {
-    password: env().SESSION_SECRET,
-    cookieName: SESSION_COOKIE,
-    cookieOptions: {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: ADMIN_SESSION_MAX_AGE,
-    },
-  };
+function tokenHash(token: string) {
+  return createHash("sha256").update(token).digest("hex");
 }
 
-export async function getSession() {
-  return getIronSession<AdminSession>(await cookies(), options());
+export async function sessionTokenHash() {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token && /^[\w-]{43}$/.test(token) ? tokenHash(token) : null;
 }
 
-// Authoritative check for pages. Proxy is only an optimistic redirect.
-export async function requireAdmin(nextPath = "/admin/leads"): Promise<{ email: string }> {
-  const session = await getSession();
-  if (!session.admin) {
-    redirect(`/admin/login?next=${encodeURIComponent(nextPath)}`);
+export async function issueSession(userId: string, expectedPasswordHash: string, privileged: boolean) {
+  const token = randomBytes(32).toString("base64url");
+  const previous = await sessionTokenHash();
+  const pendingSecret = privileged ? encryptMfa(newMfaSecret(), userId) : null;
+  const { rows } = await getDb().execute<{ created: boolean }>(sql`
+    with account as materialized (
+      select id, role, mfa_secret from crm_users where id = ${userId} and active
+        and password_hash = ${expectedPasswordHash} for share
+    ), created as (
+      insert into crm_sessions (token_hash, user_id, issued_at, expires_at, scope, pending_secret)
+      select ${tokenHash(token)}, id, statement_timestamp(), statement_timestamp() +
+        case when role = 'representative' then interval '8 hours' else interval '10 minutes' end,
+        case when role = 'representative' then 'full' else 'mfa' end,
+        case when role <> 'representative' and mfa_secret is null then ${pendingSecret} else null end
+      from account where (role <> 'representative') = ${privileged} returning 1
+    ), rotated as (
+      delete from crm_sessions where token_hash = ${previous} and exists (select 1 from created)
+    )
+    select exists(select 1 from created) as created
+  `).catch(() => { throw new Error("CRM session creation unavailable"); });
+  if (!rows[0]?.created) return false;
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: privileged ? 600 : ADMIN_SESSION_MAX_AGE,
+  });
+  return true;
+}
+
+export async function endSession() {
+  const hash = await sessionTokenHash();
+  if (hash) {
+    await getDb().execute(sql`
+      with revoked as (
+        delete from crm_sessions where token_hash = ${hash} returning user_id
+      )
+      insert into audit_events (actor, actor_user_id, target_user_id, action)
+      select 'staff', user_id, user_id, 'session.logout' from revoked
+    `).catch(() => { throw new Error("CRM session revocation unavailable"); });
   }
-  return session.admin;
+  (await cookies()).delete(SESSION_COOKIE);
 }
 
-// Authoritative check for server actions; never redirects a mutation.
-export async function assertAdmin(): Promise<
-  { ok: true; email: string } | { ok: false }
-> {
-  const session = await getSession();
-  return session.admin ? { ok: true, email: session.admin.email } : { ok: false };
+export async function assertAdmin() {
+  const hash = await sessionTokenHash();
+  if (!hash) return { ok: false as const };
+  const user = await currentIdentity(hash);
+  return user ? { ok: true as const, user, hash } : { ok: false as const };
 }
 
-export function safeAdminPath(value: string | null | undefined, fallback = "/admin/leads"): string {
-  if (!value) return fallback;
-  if (!value.startsWith("/admin")) return fallback;
-  if (value.startsWith("//") || value.startsWith("/\\")) return fallback;
-  return value;
+export async function requireAdmin(nextPath = "/admin/leads") {
+  const auth = await assertAdmin();
+  if (!auth.ok) {
+    const params = new URLSearchParams({ next: safeAdminPath(nextPath) });
+    if ((await cookies()).has(SESSION_COOKIE)) params.set("reason", "session");
+    redirect(`/admin/login?${params}`);
+  }
+  return auth;
+}
+
+export function safeAdminPath(value?: string | null) {
+  return value === "/admin/staff" || value === "/admin/dashboard" || value === "/admin/reports" ||
+    value === "/admin/targets" ? value : "/admin/leads";
 }

@@ -1,53 +1,44 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { verifyAdminPassword } from "@/lib/auth/password";
-import { getSession, safeAdminPath } from "@/lib/auth/session";
-import { env } from "@/lib/env";
-import { requestIpHash } from "@/lib/ip";
+import { getDb } from "@/db";
+import { crmUsers } from "@/db/schema";
+import { normalizeLogin, validLogin } from "@/lib/auth/credentials.mjs";
+import { verifyPassword } from "@/lib/auth/password";
+import { endSession, issueSession, safeAdminPath } from "@/lib/auth/session";
+import { hashIp, requestIpHash } from "@/lib/ip";
 import { isRateLimited } from "@/lib/rate-limit";
 
 export type LoginState = { error?: string };
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
-function delay(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export async function login(_previous: LoginState, formData: FormData): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = normalizeLogin(String(formData.get("email") ?? ""));
   const password = String(formData.get("password") ?? "");
-  const next = safeAdminPath(String(formData.get("next") ?? ""));
-
+  const loginValid = validLogin(email);
+  const passwordValid = Buffer.byteLength(password, "utf8") <= 1024;
   const ipHash = await requestIpHash();
   const limited = await isRateLimited([
     { key: `login:ip:${ipHash}`, limit: 5, windowMs: FIFTEEN_MINUTES },
-    { key: `login:email:${email || "empty"}`, limit: 5, windowMs: FIFTEEN_MINUTES },
+    { key: `login:account:${hashIp(loginValid ? email : "")}`, limit: 5, windowMs: FIFTEEN_MINUTES },
   ]);
+  if (limited) return { error: "RATE_LIMITED" };
 
-  if (limited) {
-    await delay(400);
-    return { error: "RATE_LIMITED" };
-  }
-
-  const emailMatches = email === env().ADMIN_EMAIL.toLowerCase();
-  const passwordMatches = await verifyAdminPassword(password);
-
-  if (!emailMatches || !passwordMatches) {
-    await delay(400);
+  const [account] = await getDb().select({
+    id: crmUsers.id, active: crmUsers.active, passwordHash: crmUsers.passwordHash, role: crmUsers.role,
+  }).from(crmUsers).where(eq(crmUsers.login, loginValid ? email : "")).limit(1);
+  const matches = await verifyPassword(passwordValid ? password : "", account?.passwordHash);
+  if (!matches || !passwordValid || !account?.active || !await issueSession(account.id, account.passwordHash, account.role !== "representative")) {
     return { error: "INVALID_CREDENTIALS" };
   }
 
-  const session = await getSession();
-  session.admin = { email: env().ADMIN_EMAIL, loggedInAt: Date.now() };
-  await session.save();
-
-  redirect(next);
+  const next = safeAdminPath(String(formData.get("next") ?? ""));
+  redirect(account.role === "representative" ? next : `/admin/login/mfa?next=${encodeURIComponent(next)}`);
 }
 
 export async function logout(): Promise<void> {
-  const session = await getSession();
-  session.destroy();
+  await endSession();
   redirect("/admin/login");
 }
