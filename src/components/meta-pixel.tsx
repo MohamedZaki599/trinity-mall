@@ -15,24 +15,31 @@ declare global {
 }
 
 export function trackMetaEvent(event: MetaStandardEvent) {
-  if (typeof window !== "undefined" && typeof window.fbq === "function") {
+  if (
+    typeof window !== "undefined" &&
+    !window.location.pathname.startsWith("/admin") &&
+    typeof window.fbq === "function"
+  ) {
     window.fbq("track", event);
   }
 }
 
 export function MetaPixel() {
   const pathname = usePathname();
+  const isAdminRoute = pathname.startsWith("/admin");
   const isFirstRoute = useRef(true);
 
   useEffect(() => {
+    if (isAdminRoute) return;
     if (isFirstRoute.current) {
       isFirstRoute.current = false;
       return;
     }
     trackMetaEvent("PageView");
-  }, [pathname]);
+  }, [isAdminRoute, pathname]);
 
   useEffect(() => {
+    if (isAdminRoute) return;
     const handleClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -45,7 +52,9 @@ export function MetaPixel() {
     };
     document.addEventListener("click", handleClick);
     return () => document.removeEventListener("click", handleClick);
-  }, []);
+  }, [isAdminRoute]);
+
+  if (isAdminRoute) return null;
 
   return (
     <>

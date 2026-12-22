@@ -95,5 +95,5 @@ export async function submitEnquiry(
       console.error("enquiry_notification_processing_failed");
     }
   });
-  return { status: "success" };
+  return { status: "success", trackLead: true };
 }

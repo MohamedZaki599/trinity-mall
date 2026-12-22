@@ -65,7 +65,7 @@ function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: (
       const result = await submitEnquiry(previous, data);
       if (result.status === "success") {
         forgetOperation(data.get("operation_id"));
-        trackMetaEvent("Lead");
+        if (result.trackLead) trackMetaEvent("Lead");
       }
       return result;
     } catch {
