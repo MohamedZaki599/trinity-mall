@@ -73,6 +73,7 @@ export function StatusSelect({ id, stage, version, role, onSaved }: {
         </form>
       )}
       {pending && <span role="status">{tr("جارٍ الحفظ…", "Saving…")}</span>}
+      {result === "saved" && <span role="status">{tr("تم حفظ المرحلة.", "Stage saved.")}</span>}
       {result !== "idle" && result !== "saved" && (
         <span role="alert">{result === "conflict"
           ? tr("تغيرت المرحلة أو البيانات. راجع السجل المحدّث.", "Unable to update status. The lead changed. Review its current stage.")

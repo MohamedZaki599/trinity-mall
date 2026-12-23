@@ -148,15 +148,15 @@ function ActivityForm({ lead, now }: { lead: string; now: string }) {
       </select></label>
       <DateTime name="occurred" label={["وقت النشاط (القاهرة)", "Occurrence time (Cairo)"]} value={now} />
       {kind !== "note" && <>
-        <SelectField name="direction" label={["اتجاه التواصل", "Direction"]} options={{ incoming: ["وارد", "Incoming"], outgoing: ["صادر", "Outgoing"] }} />
         <SelectField key={kind} name="outcome" label={["النتيجة", "Outcome"]}
           options={Object.fromEntries((kind === "call" ? callOutcomes : contactOutcomes).map((key) => [key, outcomes[key]]))} />
+        <SelectField name="direction" label={["اتجاه التواصل", "Direction"]} options={{ incoming: ["وارد", "Incoming"], outgoing: ["صادر", "Outgoing"] }} />
       </>}
       {kind === "call" && <>
         <label>{tr("المدة بالثواني (اختياري)", "Duration in seconds (optional)")}<input name="duration" type="number" min={1} max={86400} /></label>
-        <DateTime name="followUp" label={["إنشاء متابعة في (اختياري)", "Create follow-up due (optional)"]} required={false} />
       </>}
       <TextField name="summary" label={summaryLabel} multiline max={1000} required={kind === "note"} />
+      {kind === "call" && <DateTime name="followUp" label={["إنشاء متابعة في (اختياري)", "Create follow-up due (optional)"]} required={false} />}
     </OperationForm>
   </details>;
 }
@@ -252,7 +252,8 @@ function Timeline({ rows, lead, canCorrect, management }: {
     return entry.kind === "stage" ? tr("تغيير المرحلة", "Stage transition") : tr("تغيير المسؤول", "Assignment change");
   };
   if (!rows.length) return <p>{tr("لا توجد أنشطة مسجلة.", "No recorded activity.")}</p>;
-  return <ol className="crm-operation-list">{rows.map((entry) => <li key={entry.id} id={`activity-${entry.id}`}>
+  return <ol className="crm-operation-list crm-timeline">{rows.map((entry) => <li key={entry.id} id={`activity-${entry.id}`}
+    className={entry.kind === "stage" ? "crm-timeline-stage" : undefined}>
     <strong>{kind(entry)}</strong> · {entry.source === "system" ? tr("حدث تشغيلي", "Operational event")
       : entry.source === "correction" ? tr("تصحيح", "Correction") : tr("تسجيل يدوي", "Manually recorded")}
     {entry.event && isKey(eventLabels, entry.event) && <> · {tr(...eventLabels[entry.event])}</>}

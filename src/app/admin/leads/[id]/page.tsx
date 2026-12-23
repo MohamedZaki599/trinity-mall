@@ -36,12 +36,14 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/adm
   ]).catch(() => { throw new Error("CRM lead workspace unavailable"); });
   return <main className="inner-page dashboard-page">
     <CrmNav user={user} showStaff={permits(user.role, "staff")} />
-    <LeadDetail lead={lead} role={user.role} staff={staff} page={page} />
-    <LeadOperations lead={id} archived={lead.archived} management={management}
-      staff={workers?.filter((worker) => worker.role !== "representative" || worker.id === lead.assignedUserId)
-        .map(({ id, name }) => ({ id, name })) ?? null}
-      now={formatCairoDateTimeInput(new Date())} stage={{ stage: lead.status, version: lead.version }}
-      work={work} timeline={timeline} workItem={focused?.rows[0]} workPage={workPage} activityPage={activityPage}
-      activityId={activityId.success ? activityId.data : undefined} />
+    <div className="crm-lead-layout">
+      <LeadDetail lead={lead} role={user.role} staff={staff} page={page} />
+      <LeadOperations lead={id} archived={lead.archived} management={management}
+        staff={workers?.filter((worker) => worker.role !== "representative" || worker.id === lead.assignedUserId)
+          .map(({ id, name }) => ({ id, name })) ?? null}
+        now={formatCairoDateTimeInput(new Date())} stage={{ stage: lead.status, version: lead.version }}
+        work={work} timeline={timeline} workItem={focused?.rows[0]} workPage={workPage} activityPage={activityPage}
+        activityId={activityId.success ? activityId.data : undefined} />
+    </div>
   </main>;
 }
