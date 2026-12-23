@@ -170,17 +170,17 @@ export function LeadDashboard({ data, filters, role }: { data: Dataset; filters:
                 <tbody>
                   {leads.map((lead) => (
                     <tr key={lead.id} className={lead.isOverdue ? "lead-overdue" : undefined}>
-                      <td><LeadLink lead={lead} /><span><bdi dir="ltr">{lead.phone}</bdi></span></td>
-                      <td>{lead.unitType ? tr(...unitTypes[lead.unitType]) : "—"}</td>
-                      <td>{isKey(sources, lead.source) ? tr(...sources[lead.source]) : <bdi>{lead.source}</bdi>}</td>
-                      <td>{lead.archived ? stageLabel(lead.status)
+                      <td data-label={tr("العميل والهاتف", "Customer and phone")}><LeadLink lead={lead} /><span><bdi dir="ltr">{lead.phone}</bdi></span></td>
+                      <td data-label={tr("نوع الوحدة", "Unit type")}>{lead.unitType ? tr(...unitTypes[lead.unitType]) : "—"}</td>
+                      <td data-label={tr("المصدر", "Source")}>{isKey(sources, lead.source) ? tr(...sources[lead.source]) : <bdi>{lead.source}</bdi>}</td>
+                      <td data-label={tr("المرحلة", "Stage")}>{lead.archived ? stageLabel(lead.status)
                         : <StatusSelect id={lead.id} stage={lead.status} version={lead.version} role={role} />}</td>
-                      <td>
+                      <td data-label={tr("المسؤول وموعد المتابعة", "Owner & next follow-up")}>
                         <LeadFollowUp lead={lead} />
                         {!lead.archived && <FollowUpEditor lead={lead} assignees={management ? assignees : null} />}
                       </td>
-                      <td><bdi>{formatCairoDate(new Date(lead.createdAt))}</bdi></td>
-                      <td>{management && <ArchiveControl lead={lead} />}</td>
+                      <td data-label={tr("تاريخ الإنشاء", "Created")}><bdi>{formatCairoDate(new Date(lead.createdAt))}</bdi></td>
+                      <td data-label={tr("الإجراءات", "Actions")}>{management && <ArchiveControl lead={lead} />}</td>
                     </tr>
                   ))}
                 </tbody>

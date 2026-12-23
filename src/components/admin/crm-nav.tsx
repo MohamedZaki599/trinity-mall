@@ -1,11 +1,10 @@
 "use client";
 
-/* eslint-disable @next/next/no-html-link-for-pages -- Protected CRM navigation requests fresh document authorization. */
-
 import { logout } from "@/app/admin/login/actions";
 import type { CrmIdentity } from "@/db/crm-auth";
 import type { CrmRole } from "@/db/schema";
 import { useLanguage } from "@/components/language-provider";
+import { usePathname } from "next/navigation";
 
 export const roleNames: Record<CrmRole, [string, string]> = {
   owner: ["مالك النظام", "System owner"],
@@ -15,22 +14,26 @@ export const roleNames: Record<CrmRole, [string, string]> = {
 
 export function CrmNav({ user, showStaff }: { user: CrmIdentity; showStaff: boolean }) {
   const { tr, locale, setLocale } = useLanguage();
+  const pathname = usePathname();
+  const current = (href: string) => pathname === href || (href !== "/admin/dashboard" && pathname.startsWith(`${href}/`));
+  const link = (href: string, ar: string, en: string) => <a className="text-cta" href={href}
+    aria-current={current(href) ? "page" : undefined}>{tr(ar, en)}</a>;
   return (
-    <nav className="lead-toolbar" aria-label={tr("التنقل في إدارة العملاء", "CRM navigation")}>
-      <p><bdi>{user.name}</bdi> · {tr(...roleNames[user.role])}</p>
-      <div className="lead-toolbar-actions">
-        <a className="text-cta" href="/admin/dashboard">{tr("لوحة التحكم", "Dashboard")}</a>
-        <a className="text-cta" href="/admin/leads">{tr("الاستفسارات", "Enquiries")}</a>
-        <a className="text-cta" href="/admin/work/tasks">{tr("مهامي", "My Tasks")}</a>
-        <a className="text-cta" href="/admin/work/calendar">{tr("تقويمي", "My Calendar")}</a>
-        <a className="text-cta" href="/admin/work/reminders">{tr("التذكيرات", "Reminders")}</a>
+    <nav className="lead-toolbar crm-nav" aria-label={tr("التنقل في إدارة العملاء", "CRM navigation")}>
+      <p className="crm-nav-identity"><bdi>{user.name}</bdi><span>{tr(...roleNames[user.role])}</span></p>
+      <div className="lead-toolbar-actions crm-nav-links">
+        {link("/admin/dashboard", "لوحة التحكم", "Dashboard")}
+        {link("/admin/leads", "الاستفسارات", "Enquiries")}
+        {link("/admin/work/tasks", "مهامي", "My Tasks")}
+        {link("/admin/work/calendar", "تقويمي", "My Calendar")}
+        {link("/admin/work/reminders", "التذكيرات", "Reminders")}
         {user.role !== "representative" && <>
-          <a className="text-cta" href="/admin/reports">{tr("التقارير", "Reports")}</a>
-          <a className="text-cta" href="/admin/work/team-tasks">{tr("مهام الفريق", "Team Tasks")}</a>
-          <a className="text-cta" href="/admin/work/team-calendar">{tr("تقويم الفريق", "Team Calendar")}</a>
+          {link("/admin/reports", "التقارير", "Reports")}
+          {link("/admin/work/team-tasks", "مهام الفريق", "Team Tasks")}
+          {link("/admin/work/team-calendar", "تقويم الفريق", "Team Calendar")}
         </>}
-        {showStaff && <a className="text-cta" href="/admin/staff">{tr("حسابات الفريق", "Staff accounts")}</a>}
-        {user.role === "owner" && <a className="text-cta" href="/admin/targets">{tr("الأهداف", "Targets")}</a>}
+        {showStaff && link("/admin/staff", "حسابات الفريق", "Staff accounts")}
+        {user.role === "owner" && link("/admin/targets", "الأهداف", "Targets")}
         <button type="button" className="text-cta" onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>
           {tr("English", "العربية")}
         </button>

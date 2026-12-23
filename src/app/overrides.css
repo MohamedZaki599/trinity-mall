@@ -1,3 +1,62 @@
 .hero-content{position:absolute;top:0;bottom:0}
 html[dir="rtl"] .hero-content{inset-inline-end:0}
 html[dir="ltr"] .hero-content{inset-inline-start:0}
+/* CRM navigation and lead list usability */
+.crm-nav {
+  display: grid;
+  grid-template-columns: minmax(12rem, auto) 1fr;
+  align-items: center;
+  gap: .75rem 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.crm-nav-identity { display: grid; gap: .25rem; }
+.crm-nav-identity span { color: var(--gold-light); }
+.crm-nav-links { justify-content: flex-end; flex-wrap: wrap; gap: .5rem; }
+.crm-nav-links a[aria-current="page"] {
+  border: 1px solid var(--gold);
+  border-radius: .25rem;
+  padding: .55rem .7rem;
+  background: rgb(203 169 96 / 12%);
+  text-decoration: none;
+}
+.crm-nav-links > button, .crm-nav-links > form button {
+  min-height: 2.75rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--line);
+}
+.lead-table-wrap { overflow-x: auto; }
+
+@media (max-width: 760px) {
+  .crm-nav { grid-template-columns: 1fr; align-items: start; }
+  .crm-nav-links { justify-content: flex-start; }
+  .lead-table-wrap { overflow: visible; border: 0; background: transparent; }
+  .lead-table-wrap table { min-width: 0; display: block; }
+  .lead-table-wrap thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .lead-table-wrap tbody { display: grid; gap: .75rem; }
+  .lead-table-wrap tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem .8rem;
+    padding: .85rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .lead-table-wrap td { min-width: 0; padding: .45rem; overflow-wrap: anywhere; border: 0; }
+  .lead-table-wrap td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: .35rem;
+    color: var(--muted);
+    font-size: .68rem;
+    font-weight: 700;
+  }
+  .lead-table-wrap td:first-child, .lead-table-wrap td:nth-child(5) { grid-column: 1 / -1; }
+  .lead-follow-up-summary, .lead-follow-up-editor { min-width: 0; }
+}
+
+@media (max-width: 420px) {
+  .lead-table-wrap tr { grid-template-columns: 1fr; }
+  .lead-table-wrap td:first-child, .lead-table-wrap td:nth-child(5) { grid-column: auto; }
+}

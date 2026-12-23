@@ -1,6 +1,6 @@
 import "../globals.css";
-import "../overrides.css";
 import "../production.css";
+import "../overrides.css";
 import { LanguageProvider } from "@/components/language-provider";
 
 export const metadata = { title: "Trinity Mall CRM", robots: { index: false, follow: false } };
