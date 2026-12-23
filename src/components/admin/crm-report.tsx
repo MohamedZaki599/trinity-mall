@@ -34,15 +34,15 @@ function reportLabel(row: MetricRow, tr: (ar: string, en: string) => string) {
   return label ? tr(...label) : tr(...metricLabels.unknown);
 }
 
-function ReportChart({ rows, comparable }: { rows: MetricRow[]; comparable: boolean }) {
+function ReportChart({ rows, comparable, compact = false }: { rows: MetricRow[]; comparable: boolean; compact?: boolean }) {
   const { locale, tr } = useLanguage();
   const [previous, setPrevious] = useState(false);
   const [selected, setSelected] = useState("");
   const number = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-GB");
   const amount = (row: MetricRow) => (comparable && previous ? row.previous : row.value) ?? 0;
   const max = Math.max(1, ...rows.map(amount));
-  return <div className="crm-report-chart">
-    <div className="lead-toolbar-actions crm-report-controls">
+  return <div className={`crm-report-chart${compact ? " crm-report-chart-compact" : ""}`}>
+    {!compact && <div className="lead-toolbar-actions crm-report-controls">
       <label>{tr("إبراز فئة", "Highlight category")} <select value={selected} onChange={(event) => setSelected(event.target.value)}>
         <option value="">{tr("الكل", "All")}</option>
         {rows.map((row) => <option key={row.key} value={row.key}>{reportLabel(row, tr)}</option>)}
@@ -52,7 +52,7 @@ function ReportChart({ rows, comparable }: { rows: MetricRow[]; comparable: bool
         <option value="current">{tr("الفترة الحالية", "Current period")}</option>
         <option value="previous">{tr("الفترة السابقة", "Previous period")}</option>
       </select></label>}
-    </div>
+    </div>}
     <ul aria-label={tr("الرسم البياني", "Chart")} aria-live="polite">
       {rows.filter((row) => !selected || row.key === selected).map((row) => <li key={row.key}>
         {reportLabel(row, tr)} · {number.format(amount(row))}
@@ -96,10 +96,46 @@ export function CrmReport({ data, targets, reminders, filters, role, dashboard, 
   const options = (choices: Record<string, Labels>) => Object.entries(choices)
     .map(([key, label]) => <option key={key} value={key}>{tr(...label)}</option>);
   const all = <option value="">{tr("الكل", "All")}</option>;
+  const activeFilters = Number(filters.preset !== "month") + Number(Boolean(filters.staff))
+    + Number(Boolean(filters.source)) + Number(Boolean(filters.unit)) + Number(Boolean(filters.stage))
+    + Number(Boolean(filters.kind)) + Number(Boolean(filters.state));
+  const metric = (section: string, key: string) => data.rows.find((row) => row.section === section && row.key === key);
+  const dashboardKpis = [
+    { section: "leads", key: "total", href: "/admin/leads" },
+    { section: "leads", key: "new_period", href: `/admin/leads?from=${filters.from}&to=${filters.to}` },
+    ...(!personal ? [{ section: "leads", key: "unassigned", href: "/admin/leads?followUp=unassigned" }] : []),
+    { section: "leads", key: "qualified", href: "/admin/leads?status=qualified" },
+    { section: "tasks", key: "overdue", href: `/admin/work/${teamSuffix}tasks?due=overdue` },
+    { section: "viewings", key: "until_viewing", href: `/admin/work/${teamSuffix}calendar` },
+  ].map((item) => ({ ...item, row: metric(item.section, item.key) })).filter((item) => item.row);
+  const filterFields = <>
+    <label>{tr("الفترة", "Period")}<select name="period" defaultValue={filters.preset}
+      onChange={(event) => setCustom(event.target.value === "custom")}>{options(reportPresets)}</select></label>
+    {custom && <>
+      <label>{tr("من", "From")}<input type="date" name="from" defaultValue={filters.from} max={filters.today} required /></label>
+      <label>{tr("إلى", "To")}<input type="date" name="to" defaultValue={filters.to} max={filters.today} required /></label>
+    </>}
+    {!personal && <label>{tr("الموظف", "Staff member")}<select name="staff" defaultValue={filters.staff}>
+      {all}{data.people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>}
+    <label>{tr("المصدر", "Source")}<select name="source" defaultValue={filters.source}>
+      {all}{options({ ...sources, unknown: metricLabels.unknown })}</select></label>
+    <label>{tr("نوع الوحدة", "Unit interest")}<select name="unit" defaultValue={filters.unit}>
+      {all}{options({ ...unitTypes, unknown: metricLabels.unknown })}</select></label>
+    <label>{tr("المرحلة", "Stage")}<select name="stage" defaultValue={filters.stage}>
+      {all}{options({ ...stages, review: reviewLabel })}</select></label>
+    <label>{tr("نوع العمل", "Work type")}<select name="kind" defaultValue={filters.kind}>
+      {all}{options(assessmentKinds)}</select></label>
+    <label>{tr("حالة العمل", "Work state")}<select name="state" defaultValue={filters.state}>
+      {all}{options(workStates)}</select></label>
+    <div className="crm-filter-actions">
+      <button className="button button-primary" type="submit">{tr("تطبيق الفلاتر", "Apply filters")}</button>
+      <a className="text-cta" href={dashboard ? "/admin/dashboard" : "/admin/reports"}>{tr("إعادة ضبط", "Reset")}</a>
+    </div>
+  </>;
   return <>
     <header className="crm-report-heading">
       <h1>{title}</h1>
-      {filters.valid && <p>{tr("الفترة بتوقيت القاهرة", "Reporting period in Cairo")} · {day(filters.from)} – {day(filters.to)}</p>}
+      {filters.valid && <p className="crm-report-period">{tr("الفترة بتوقيت القاهرة", "Reporting period in Cairo")} · {day(filters.from)} – {day(filters.to)}</p>}
       {filters.comparable && <p>{tr("بداية الفترة السابقة", "Previous period starts")} · {day(filters.previousFrom)}</p>}
       {filters.comparable && filters.partialDay && <p>{tr("الفترتان حتى الوقت المحلي نفسه في اليوم الأخير.", "Both periods use the same local cutoff on their final day.")}</p>}
       {printable && <p>{tr("أُعد في", "Generated")} · {formatCairoDateTime(new Date(filters.now), locale)}</p>}
@@ -120,37 +156,36 @@ export function CrmReport({ data, targets, reminders, filters, role, dashboard, 
       </dl>}
       {printable && <button className="button button-primary crm-report-controls" type="button" onClick={() => window.print()}>{tr("طباعة", "Print")}</button>}
     </header>
-    {!printable && <form className="lead-filters crm-report-controls" action={dashboard ? "/admin/dashboard" : "/admin/reports"}>
-      <label>{tr("الفترة", "Period")}<select name="period" defaultValue={filters.preset}
-        onChange={(event) => setCustom(event.target.value === "custom")}>{options(reportPresets)}</select></label>
-      {custom && <>
-        <label>{tr("من", "From")}<input type="date" name="from" defaultValue={filters.from} max={filters.today} required /></label>
-        <label>{tr("إلى", "To")}<input type="date" name="to" defaultValue={filters.to} max={filters.today} required /></label>
-      </>}
-      {!personal && <label>{tr("الموظف", "Staff member")}<select name="staff" defaultValue={filters.staff}>
-        {all}{data.people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}</select></label>}
-      <label>{tr("المصدر", "Source")}<select name="source" defaultValue={filters.source}>
-        {all}{options({ ...sources, unknown: metricLabels.unknown })}</select></label>
-      <label>{tr("نوع الوحدة", "Unit interest")}<select name="unit" defaultValue={filters.unit}>
-        {all}{options({ ...unitTypes, unknown: metricLabels.unknown })}</select></label>
-      <label>{tr("المرحلة", "Stage")}<select name="stage" defaultValue={filters.stage}>
-        {all}{options({ ...stages, review: reviewLabel })}</select></label>
-      <label>{tr("نوع العمل", "Work type")}<select name="kind" defaultValue={filters.kind}>
-        {all}{options(assessmentKinds)}</select></label>
-      <label>{tr("حالة العمل", "Work state")}<select name="state" defaultValue={filters.state}>
-        {all}{options(workStates)}</select></label>
-      <button className="button button-primary" type="submit">{tr("تطبيق", "Apply filters")}</button>
+    {dashboard && filters.valid && <section className="crm-dashboard-kpis" aria-label={tr("ملخص مؤشرات العملاء", "Lead KPI summary")}>
+      {dashboardKpis.map(({ section, key, href, row }) => row && <a className="crm-kpi-card" key={`${section}-${key}`} href={href}>
+        <span>{reportLabel(row, tr)}</span>
+        <strong>{value(row.value)}</strong>
+        {row.period && filters.comparable && row.previous !== null && <small>
+          {tr("السابق", "Previous")} · {value(row.previous)} · {tr("الفرق", "Change")} {row.value !== null && row.value - row.previous > 0 ? "+" : ""}{value(row.value !== null && row.previous !== null ? row.value - row.previous : null)}
+        </small>}
+        <span className="crm-kpi-link-hint">{tr("عرض التفاصيل", "Open details")}</span>
+      </a>)}
+    </section>}
+    {!printable && dashboard && <details className="crm-filter-panel" open={activeFilters > 0}>
+      <summary>{tr("الفلاتر", "Filters")} <span>{activeFilters} {tr("نشطة", "active")}</span></summary>
+      <form className="lead-filters crm-report-controls" action="/admin/dashboard">
+        {filterFields}
+      </form>
+    </details>}
+    {!printable && !dashboard && <form className="lead-filters crm-report-controls" action="/admin/reports">
+      {filterFields}
     </form>}
     {!filters.valid && <p role="alert">{tr("اختر فترة تصل إلى ٣٦٦ يومًا وتنتهي اليوم أو قبله.",
       "Choose a period of up to 366 days ending today or earlier.")}</p>}
     {filters.valid && !filters.comparable && <p role="status">{tr("المقارنة غير صالحة لهذه الفترة.", "Comparison is invalid for this period.")}</p>}
-    {!printable && <nav className="lead-toolbar-actions crm-report-controls" aria-label={tr("روابط العمل", "Work links")}>
+    {!printable && <nav className={`lead-toolbar-actions crm-report-controls${dashboard ? " crm-dashboard-actions" : ""}`} aria-label={tr("روابط العمل", "Work links")}>
       <a className="text-cta" href={"/admin/leads" + (personal ? "" : "?followUp=unassigned")}>
         {personal ? tr("عملائي", "My leads") : tr("العملاء بدون مسؤول", "Unassigned leads")}</a>
       <a className="text-cta" href={`/admin/work/${teamSuffix}tasks?due=today`}>{tr("مهام اليوم", "Today’s tasks")}</a>
       <a className="text-cta" href={`/admin/work/${teamSuffix}tasks?due=overdue`}>{tr("المهام المتأخرة", "Overdue tasks")}</a>
       <a className="text-cta" href={`/admin/work/${teamSuffix}calendar`}>{tr("التقويم", "Calendar")}</a>
       <a className="text-cta" href="/admin/work/reminders">{tr("تذكيراتي", "My reminders")}</a>
+      {!personal && <a className="text-cta" href="/admin/reports">{tr("التقارير", "Reports")}</a>}
       {!personal && <><a className="text-cta" href="/admin/work/team-tasks?queue=inactive">{tr("عمل الموظفين غير النشطين", "Inactive-assignee work")}</a>
         <a className="text-cta" href="/admin/work/team-tasks?queue=review">{tr("مراجعة العمل", "Work requiring review")}</a></>}
       {role === "owner" && filters.valid && <>
@@ -196,15 +231,29 @@ export function CrmReport({ data, targets, reminders, filters, role, dashboard, 
       const rows = data.rows.filter((row) => row.section === section);
       const comparison = rows.some((row) => row.period) && filters.comparable;
       const chart = section === "pipeline" || section === "sources";
-      return <section key={section} className="crm-report-section" aria-labelledby={`report-${section}`}>
-        <h2 id={`report-${section}`}>{tr(...labels)}</h2>
+      const zeroOnly = rows.length === 0 || rows.every((row) => row.value === null || row.value === 0);
+      const staffNames = [...new Set(rows.map((row) => row.label).filter((name): name is string => Boolean(name)))];
+      const body = <>
         {section === "staff" && <p>{tr("يعرض حتى ١٠٠ حساب.", "Shows up to 100 accounts.")}</p>}
         {section === "notifications" && <p>{tr("حالة قائمة المعالجة الآن على مستوى النظام.", "Current system-wide processing queue.")}</p>}
         {section === "activity" && <p>{tr("تُقاس أوقات التواصل للعملاء المستلمين خلال الفترة حتى نهايتها من الأنشطة المسجلة.",
           "Contact times use recorded activities through the end of each receipt period.")}</p>}
-        {chart && !printable && rows.length > 0 && <ReportChart rows={rows} comparable={comparison} />}
-        {!rows.length ? <p>{tr("لا توجد سجلات مطابقة.", "No matching records.")}</p> :
-          <div className="crm-report-table" role="region" tabIndex={0} aria-label={tr(...labels)}>
+        {!rows.length ? <p>{tr("لا توجد سجلات مطابقة.", "No matching records.")}</p>
+          : dashboard && chart ? <ReportChart rows={rows} comparable={comparison} compact />
+          : dashboard && section === "staff" ? <div className="crm-report-table crm-staff-table" role="region" tabIndex={0} aria-label={tr(...labels)}>
+            <table><thead><tr><th scope="col">{tr("الموظف", "Employee")}</th>
+              {[["total", "الاستفسارات", "Leads"], ["calls", "المكالمات", "Calls"], ["contacts", "تواصل ناجح", "Successful contacts"],
+                ["viewings_completed", "المعاينات المكتملة", "Completed viewings"], ["tasks_completed", "المهام المكتملة", "Completed tasks"]].map(([key, ar, en]) =>
+                <th scope="col" key={key}>{tr(ar, en)}</th>)}</tr></thead>
+              <tbody>{staffNames.map((name) => <tr key={name}><th scope="row"><bdi>{name}</bdi></th>
+                {["total", "calls", "contacts", "viewings_completed", "tasks_completed"].map((key) => {
+                  const row = rows.find((item) => item.label === name && item.key === key);
+                  return <td key={key}>{value(row?.value ?? 0)}</td>;
+                })}</tr>)}</tbody></table>
+          </div>
+          : dashboard && zeroOnly ? <p>{tr("لا توجد أنشطة مسجلة في هذه الفئة خلال الفترة المحددة.",
+            "No recorded activity in this category for the selected period.")}</p>
+          : <div className="crm-report-table" role="region" tabIndex={0} aria-label={tr(...labels)}>
             <table>
               <thead><tr><th scope="col">{tr("المقياس", "Metric")}</th><th scope="col">{tr("القيمة", "Value")}</th>
                 {comparison && <th scope="col">{tr("الفترة السابقة", "Previous period")}</th>}</tr></thead>
@@ -215,6 +264,15 @@ export function CrmReport({ data, targets, reminders, filters, role, dashboard, 
               </tr>)}</tbody>
             </table>
           </div>}
+      </>;
+      if (dashboard) return <details key={section} className={`crm-report-section crm-dashboard-detail${zeroOnly ? " is-empty" : ""}`}
+        open={!zeroOnly && (section === "pipeline" || section === "sources")}>
+        <summary><span>{tr(...labels)}</span>{zeroOnly && <small>{tr("لا توجد سجلات مطابقة", "No matching records")}</small>}</summary>
+        {body}
+      </details>;
+      return <section key={section} className="crm-report-section" aria-labelledby={`report-${section}`}>
+        <h2 id={`report-${section}`}>{tr(...labels)}</h2>{chart && !printable && rows.length > 0 && <ReportChart rows={rows} comparable={comparison} />}
+        {body}
       </section>;
     })}
   </>;
