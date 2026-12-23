@@ -5,7 +5,7 @@ import { submitOperation, type OperationState } from "@/app/actions/operations";
 import { changeStage } from "@/app/actions/pipeline";
 import { useLanguage } from "@/components/language-provider";
 import type { ReminderRow, TimelineEntry, WorkRow } from "@/db/operations-reads";
-import { formatCairoDateTime, formatCairoDateTimeInput } from "@/lib/datetime/cairo";
+import { formatCairoDate, formatCairoDateTime, formatCairoDateTimeInput } from "@/lib/datetime/cairo";
 import { activityKinds, callOutcomes, contactOutcomes, outcomes, priorities, suggestedStage, taskTypes, workStates, type WorkKind } from "@/lib/leads/operations";
 import { isKey, stages, type Labels, type PipelineStage } from "@/lib/leads/pipeline";
 
@@ -22,9 +22,9 @@ const feedback: Record<OperationState["result"], Labels> = {
   server: ["تعذر الحفظ. حاول مرة أخرى.", "Could not save. Try again."],
 };
 
-function OperationForm({ lead, intent, children, label, row }:
+function OperationForm({ lead, intent, children, label, row, onCancel }:
   { lead: string; intent: string; children: ReactNode; label: Labels;
-    row?: { id: string; revision: number } }) {
+    row?: { id: string; revision: number }; onCancel?: () => void }) {
   const { tr } = useLanguage();
   const operation = useRef<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -59,6 +59,9 @@ function OperationForm({ lead, intent, children, label, row }:
     <form className="crm-operation-form" ref={form} onSubmit={(event) => {
       event.preventDefault();
       const data = new FormData(event.currentTarget);
+      if (intent === "change" && data.get("event") === "cancelled" &&
+        !window.confirm(tr("إلغاء هذا العنصر؟ سيُسجل الإلغاء في سجل الاستفسار.",
+          "Cancel this item? The cancellation will be recorded in the enquiry history."))) return;
       if (["activity", "work", "correction"].includes(intent)) {
         const key = identityKey(data);
         try {
@@ -76,6 +79,9 @@ function OperationForm({ lead, intent, children, label, row }:
       {state.result === "overlap" && <label><input type="checkbox" name="acceptOverlap" value="yes" required />
         {tr("تأكيد المتابعة رغم التداخل", "Continue despite overlap")}</label>}
       <button className="text-cta" disabled={pending} type="submit">{pending ? tr("جارٍ الحفظ…", "Saving…") : tr(...label)}</button>
+      {onCancel && <button className="crm-form-cancel" disabled={pending} type="button" onClick={onCancel}>
+        {tr("إغلاق دون حفظ", "Close without saving")}
+      </button>}
       <p role="status" aria-live="polite">{tr(...feedback[state.result])}</p>
     </form>
     {state.result === "session" && <a href="/admin/login">{tr("تسجيل الدخول", "Sign in")}</a>}
@@ -163,10 +169,11 @@ function ActivityForm({ lead, now }: { lead: string; now: string }) {
 
 function NewWork({ lead, kind, staff }: { lead: string; kind: WorkKind; staff: Staff | null }) {
   const { tr } = useLanguage();
+  const panel = useRef<HTMLDetailsElement>(null);
   const appointment = kind === "viewing";
   const label: Labels = appointment ? ["جدولة معاينة", "Schedule viewing"] : ["إنشاء مهمة", "Create task"];
-  return <details id={appointment ? "new-viewing" : "new-task"}><summary>{tr(...label)}</summary>
-    <OperationForm lead={lead} intent="work" label={label}>
+  return <details id={appointment ? "new-viewing" : "new-task"} ref={panel}><summary>{tr(...label)}</summary>
+    <OperationForm lead={lead} intent="work" label={label} onCancel={() => panel.current?.removeAttribute("open")}>
       <input type="hidden" name="kind" value={kind} />
       <TextField name="title" label={["العنوان", "Title"]} required max={120} />
       {staff && <StaffField staff={staff} allowSelf />}
@@ -199,8 +206,9 @@ function WorkActions({ work, staff }: { work: WorkRow; staff: Staff | null }) {
     ]),
     "rescheduled", "cancelled", ...(staff?.length ? ["reassigned"] : []),
   ];
-  return <details><summary>{tr("إجراءات", "Actions")}</summary>
-    {available.map((event) => <details key={event}><summary>{tr(...eventLabels[event])}</summary>
+  return <details className="crm-work-actions"><summary>{tr("إجراءات المهمة أو المعاينة", "Task or viewing actions")}</summary>
+    <div className="crm-work-action-menu">{available.map((event) => <details key={event} className={`crm-work-action-option${event === "cancelled" ? " is-destructive" : ""}`}>
+      <summary>{tr(...eventLabels[event])}</summary>
       <OperationForm lead={work.leadId} intent="change" label={eventLabels[event]} row={work}>
         <input name="event" type="hidden" value={event} />
         {event === "reassigned" && staff && <StaffField staff={staff} value={work.assignee ?? undefined} />}
@@ -215,29 +223,36 @@ function WorkActions({ work, staff }: { work: WorkRow; staff: Staff | null }) {
           <TextField name="nextAction" label={["الخطوة التالية", "Next action"]} max={300} />
         </>}
       </OperationForm>
-    </details>)}
+    </details>)}</div>
   </details>;
 }
 
-export function WorkList({ rows, staff, actions = true, showLead = true }: {
-  rows: WorkRow[]; staff: Staff | null; actions?: boolean; showLead?: boolean;
+export function WorkList({ rows, staff, actions = true, showLead = true, emptyMessage }: {
+  rows: WorkRow[]; staff: Staff | null; actions?: boolean; showLead?: boolean; emptyMessage?: Labels;
 }) {
   const { tr, locale } = useLanguage();
-  if (!rows.length) return <p>{tr("لا توجد نتائج.", "No matching work.")}</p>;
-  return <ul className="crm-operation-list">{rows.map((work) => <li key={work.id} id={`work-${work.id}`}>
-    <strong><bdi>{work.title}</bdi></strong> · {tr(...kindLabel[work.kind])}
+  if (!rows.length) return <p className="crm-work-empty">{emptyMessage ? tr(...emptyMessage) : tr("لا توجد نتائج.", "No matching work.")}</p>;
+  const today = formatCairoDate(new Date());
+  return <ul className="crm-operation-list crm-work-list">{rows.map((work) => {
+    const isToday = formatCairoDate(new Date(work.starts)) === today;
+    return <li key={work.id} id={`work-${work.id}`} className={`crm-work-card${work.overdue ? " is-overdue" : ""}${isToday ? " is-today" : ""}`}>
+    <div className="crm-work-card-heading"><strong className="crm-work-title"><bdi>{work.title}</bdi></strong>
+      <span className={`crm-work-status status-${work.state}`}>{isKey(workStates, work.state) ? tr(...workStates[work.state]) : work.state}</span>
+      {work.overdue && <span className="crm-work-status status-overdue">{work.kind === "viewing"
+        ? tr("النتيجة مطلوبة", "Outcome needed") : tr("متأخرة", "Overdue")}</span>}
+      {isToday && <span className="crm-work-status status-today">{tr("اليوم", "Today")}</span>}
+    </div>
+    <p className="crm-work-kind">{tr(...kindLabel[work.kind])}</p>
     {showLead && <> · <a href={`/admin/leads/${work.leadId}?workId=${work.id}#work-${work.id}`}><bdi>{work.leadName}</bdi></a></>}
-    <p><bdi>{formatCairoDateTime(new Date(work.starts), locale)}</bdi>
-      {work.ends && <> – <bdi>{formatCairoDateTime(new Date(work.ends), locale)}</bdi></>}
-      {isKey(workStates, work.state) && <> · {tr(...workStates[work.state])}</>}
+    <p className="crm-work-time"><time dateTime={work.starts}>{formatCairoDateTime(new Date(work.starts), locale)}</time>
+      {work.ends && <> – <time dateTime={work.ends}>{formatCairoDateTime(new Date(work.ends), locale)}</time></>}
       {work.priority && isKey(priorities, work.priority) && <> · {tr(...priorities[work.priority])}</>}
-      {work.overdue && <> · {work.kind === "task" ? tr("متأخرة", "Overdue") : tr("النتيجة تحتاج إلى مراجعة", "Outcome needs review")}</>}
       {work.suspended && <> · {tr("معلقة بعد الأرشفة", "Suspended after archival")}</>}</p>
-    <p><bdi>{work.assigneeName ?? tr("غير معيّن", "Unassigned")}</bdi>{work.needsReview &&
+    <p className="crm-work-assignee"><bdi>{work.assigneeName ?? tr("غير معيّن", "Unassigned")}</bdi>{work.needsReview &&
       <> · {tr("تحتاج إلى مراجعة المسؤولية", "Responsibility needs review")}</>}</p>
-    {work.description && <p><bdi>{work.description}</bdi></p>}
+    {work.description && <p className="crm-work-notes"><bdi>{work.description}</bdi></p>}
     {actions && work.canEdit && <WorkActions work={work} staff={staff} />}
-  </li>)}</ul>;
+  </li>;})}</ul>;
 }
 
 function Timeline({ rows, lead, canCorrect, management }: {
@@ -310,7 +325,8 @@ export function LeadOperations({ lead, archived, management, staff, stage, now, 
         <NewWork lead={lead} kind="viewing" staff={staff} />
       </>}
       <WorkList rows={workItem ? [workItem, ...work.rows.filter((row) => row.id !== workItem.id)] : work.rows}
-        staff={staff} showLead={false} />
+        staff={staff} showLead={false} emptyMessage={["لا توجد مهام أو معاينات بعد. استخدم زري إنشاء مهمة أو جدولة معاينة أعلاه.",
+          "No tasks or viewings yet. Use Create task or Schedule viewing above."]} />
       <Pagination page={workPage}
         previous={workPage > 1 ? `?work=${workPage - 1}&activity=${activityPage}` : undefined}
         next={work.more ? `?work=${workPage + 1}&activity=${activityPage}` : undefined} />
