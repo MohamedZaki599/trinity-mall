@@ -31,7 +31,9 @@ export function authorizedActor(tokenHash: string, permission: Permission, lock 
     join ${crmSessions} as ses on ses.user_id = usr.id
     where ses.token_hash = ${tokenHash} and ses.expires_at > clock_timestamp()
       and ses.scope = 'full'
-      and (usr.role = 'representative' or (ses.mfa_verified and usr.mfa_secret is not null))
+      and (usr.role = 'representative'
+        or (usr.role = 'manager' and not usr.mfa_required and usr.mfa_secret is null)
+        or (ses.mfa_verified and usr.mfa_secret is not null))
       and usr.active and usr.role in (${roles})
     ${lock ? sql`for share of usr, ses` : sql.empty()}
   `;

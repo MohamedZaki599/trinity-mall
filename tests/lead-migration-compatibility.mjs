@@ -5,11 +5,12 @@ import { join } from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { assertLeadTestEnvironment } from "../src/lib/lead-test-config.mjs";
+import { encryptMfa, newMfaSecret, recoveryHash } from "../src/lib/auth/mfa-crypto.mjs";
 
 export async function verifyMigrationJournal(database, workspace, count) {
   const folder = join(workspace, "drizzle");
   const journal = JSON.parse(await readFile(join(folder, "meta", "_journal.json"), "utf8"));
-  assert.equal(journal.entries.length, 10);
+  assert.equal(journal.entries.length, 11);
   const expected = await Promise.all(journal.entries.slice(0, count).map(async ({ tag, when }) => ({
     hash: createHash("sha256").update(await readFile(join(folder, `${tag}.sql`))).digest("hex"),
     created_at: String(when),
@@ -53,6 +54,10 @@ async function snapshot(database, version) {
   if (version >= 8) {
     row.targets = (await database.query(`select to_jsonb(t) - '{cadence,direction}'::text[] as row
       from crm_targets t order by t.id`)).rows.map(({ row }) => row);
+  }
+  if (version >= 10) {
+    row.mfa = (await database.query("select id,mfa_secret,mfa_last_step from crm_users order by id")).rows;
+    row.recovery = (await database.query("select * from crm_recovery_codes order by user_id,code_hash")).rows;
   }
   return row;
 }
@@ -137,15 +142,37 @@ export async function prepareLeadUpgrade(database, workspace, env, version) {
       await database.query(`insert into crm_targets (id,user_id,metric,goal,starts_on,ends_on,active)
         values ($1,$2,'calls',7,'2025-01-01','2025-01-31',true)`, [randomUUID(), staff.id]);
     }
+    if (version >= 10) {
+      await database.query("update crm_users set mfa_secret=$1,mfa_last_step=123 where id=$2",
+        [encryptMfa(newMfaSecret(), staff.id, env), staff.id]);
+      await database.query("insert into crm_recovery_codes(user_id,code_hash) values($1,$2)",
+        [staff.id, recoveryHash('synthetic-upgrade-recovery')]);
+    }
   }
   return snapshot(database, version);
 }
 
 export async function verifyPipelineUpgrade(database, before, version) {
-  assert.deepEqual(await snapshot(database, version), before);
-  assert.equal((await database.query("select 1 from crm_users where mfa_secret is not null or mfa_last_step <> -1")).rowCount, 0);
+  const after = await snapshot(database, version);
+  // V1.1 deliberately revokes historical unverified manager sessions, with an audit.
+  // All pre-existing audit records and business records must remain byte-equivalent.
+  const policyAudits = after.audits.filter(a => a.action === 'session.policy_revoked');
+  after.audits = after.audits.filter(a => a.action !== 'session.policy_revoked');
+  if (version >= 5) {
+    assert.equal(before.sessions.length, 1);
+    assert.deepEqual(after.sessions, []);
+    assert.equal(policyAudits.length, 1);
+    assert.equal(policyAudits[0].target_user_id, before.users[0].id);
+    assert.deepEqual(policyAudits[0].metadata, { sessionsRevoked: 1 });
+    assert.deepEqual(after, { ...before, sessions: [] });
+  } else {
+    assert.deepEqual(policyAudits, []);
+    assert.deepEqual(after, before);
+  }
+  assert.equal((await database.query("select 1 from crm_users where mfa_secret is not null or mfa_last_step <> -1")).rowCount, version >= 10 ? 1 : 0);
+  assert.equal((await database.query("select 1 from crm_users where mfa_required")).rowCount, version >= 10 ? 1 : 0);
   assert.equal((await database.query("select 1 from crm_sessions where mfa_verified or scope <> 'full' or pending_secret is not null")).rowCount, 0);
-  assert.equal((await database.query("select 1 from crm_recovery_codes")).rowCount, 0);
+  assert.equal((await database.query("select 1 from crm_recovery_codes")).rowCount, version >= 10 ? 1 : 0);
   if (version < 6) {
     assert.equal((await database.query(`select 1 from enquiries where sales_stage is not null
       or crm_version <> 0 or public_original is not null`)).rowCount, 0);

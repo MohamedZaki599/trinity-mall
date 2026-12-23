@@ -327,7 +327,7 @@ test("owner staff lifecycle revokes sessions and preserves attributed history", 
   await login(page, loginName);
   await expect(page.locator(".login-shell").getByRole("alert")).toHaveText("Invalid email or password.");
   await login(page, loginName, alternate);
-  await finishMfa(page, loginName);
+  // Newly created, unenrolled managers use the approved password-only policy.
   await expect(page).toHaveURL(/\/admin\/leads$/);
   const roleBefore = page.getByRole("navigation", { name: "CRM navigation" });
   await expect(roleBefore).toContainText("Sales manager");
@@ -344,7 +344,7 @@ test("owner staff lifecycle revokes sessions and preserves attributed history", 
   await actions.getByRole("button", { name: "Reactivate account" }).click();
   await expect(actions.getByRole("status")).toHaveText("Saved.");
   await login(page, loginName, alternate);
-  await finishMfa(page, loginName);
+  // Newly created, unenrolled managers use the approved password-only policy.
   await expect(page).toHaveURL(/\/admin\/leads$/);
   const { rows: events } = await pool.query(`select a.action, a.metadata, u.login from audit_events a
     join crm_users u on u.id = a.actor_user_id where a.target_user_id = $1 and a.action like 'staff.%' order by a.created_at`, [account.id]);

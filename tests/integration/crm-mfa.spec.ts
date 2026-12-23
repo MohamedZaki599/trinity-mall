@@ -14,7 +14,7 @@ test.beforeEach(async ({ context }) => {
   pool = new Pool(leadTestDatabase);
   id = randomUUID(); login = `mfa-${id}@example.invalid`;
   await pool.query(`insert into crm_users(id,login,display_name,role,password_hash)
-    select $1,$2,'Synthetic MFA','manager',password_hash from crm_users where login=$3`, [id, login, staffFixtures.owner.login]);
+    select $1,$2,'Synthetic MFA','owner',password_hash from crm_users where login=$3`, [id, login, staffFixtures.owner.login]);
   await pool.query("delete from rate_limit_buckets where bucket_key like 'login:%' or bucket_key like 'mfa:%'");
   await context.addInitScript(() => localStorage.setItem("trinity-crm-locale", "en"));
   await context.route("**/*", async route => {
@@ -212,4 +212,42 @@ test("Arabic enrollment and verification remain usable without persisting secret
   await page.getByRole("button",{name:"تأكيد",exact:true}).click();
   await expect(page.getByRole("heading",{name:"رموز الاسترداد"})).toBeVisible();
   expect(await page.evaluate(()=>JSON.stringify({...localStorage}))).not.toContain(secret);
+});
+
+test("unenrolled manager signs in without MFA and cannot administer accounts or export", async ({ page, context }) => {
+  await pool.query("update crm_users set role='manager' where id=$1", [id]);
+  await page.goto('/admin/login');
+  await page.getByLabel('Email', { exact: true }).fill(login);
+  await page.getByLabel('Password', { exact: true }).fill(leadTestAdminPassword);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/leads$/);
+  const token = (await cookie(context)).value;
+  expect((await pool.query("select scope,mfa_verified,extract(epoch from expires_at-issued_at)::int lifetime from crm_sessions where token_hash=$1", [digest(token)])).rows[0]).toEqual({ scope: 'full', mfa_verified: false, lifetime: 28800 });
+  for (const path of ['/api/admin/export','/api/admin/reports/export']) expect((await context.request.get(path)).status()).toBe(403);
+  await page.goto('/admin/staff');
+  await expect(page.getByRole('button', { name: 'Create account', exact: true })).toHaveCount(0);
+  expect((await pool.query("select crm_change_staff($1,$2,'role','owner') result", [digest(token), id])).rows[0].result).toBe('unavailable');
+  const owner = await fixtureCookie(pool);
+  expect((await pool.query("select crm_change_staff($1,$2,'role','owner') result", [digest(owner.value), id])).rows[0].result).toBe('ok');
+  expect((await pool.query('select 1 from crm_sessions where token_hash=$1', [digest(token)])).rowCount).toBe(0);
+  // Even a forged old password-only session is denied by the live owner check.
+  await pool.query("insert into crm_sessions(token_hash,user_id,expires_at) values($1,$2,now()+interval '1 hour')", [digest(token),id]);
+  expect((await context.request.get('/api/admin/export')).status()).toBe(401);
+  await passwordLogin(page);
+  await expect(page.getByTestId('mfa-setup-key')).toBeVisible();
+});
+
+test("enrolled manager retains factor and cannot bypass recovery by restarting password login", async ({ page }) => {
+  const { codes } = await enroll(page);
+  await pool.query("update crm_users set role='manager' where id=$1", [id]);
+  await passwordLogin(page);
+  await expect(page.getByTestId('mfa-setup-key')).toHaveCount(0);
+  await page.locator('input[name="recovery"]').check(); await submit(page, codes[0]);
+  await expect(page.getByTestId('mfa-setup-key')).toBeVisible();
+  expect((await pool.query('select mfa_required from crm_users where id=$1',[id])).rows[0].mfa_required).toBe(true);
+  await passwordLogin(page);
+  await expect(page.getByTestId('mfa-setup-key')).toBeVisible();
+  const secret = (await page.getByTestId('mfa-setup-key').textContent())!;
+  await submit(page, totp(secret).generate());
+  await expect(page.getByTestId('recovery-codes')).toBeVisible();
 });

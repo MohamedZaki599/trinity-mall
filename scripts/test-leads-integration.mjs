@@ -242,7 +242,7 @@ async function startMailCapture(database) {
 
 async function main() {
   const args = process.argv.slice(2);
-  const migrationArgument = args[0] === "--upgrade-only" && args.length === 2 && /^[0-8]$/.test(args[1]);
+  const migrationArgument = args[0] === "--upgrade-only" && args.length === 2 && /^[0-9]$/.test(args[1]);
   const performanceRun = args[0] === "--phase2e" && args.length === 1;
   const operationsOnly = args[0] === "--phase3d-only" && args.length === 1;
   const securityOnly = args[0] === "--phase3g-only" && args.length === 1;
@@ -251,7 +251,7 @@ async function main() {
   const version = migrationArgument ? Number(args[1]) + 1 : compatibilityVersion;
   const compatibilitySource = compatibilityVersion ? args[1] : undefined;
   if (args.length && !migrationArgument && !performanceRun && !operationsOnly && !reportsOnly && !securityOnly && (!compatibilitySource || args.length !== 2)) {
-    throw new Error("Use --upgrade-only <0|1|2|3|4|5|6|7|8>, --phase2e, --phase3d-only, --phase3e-only, --phase3g-only, a compatibility flag with saved source, or no arguments");
+    throw new Error("Use --upgrade-only <0|1|2|3|4|5|6|7|8|9>, --phase2e, --phase3d-only, --phase3e-only, --phase3g-only, a compatibility flag with saved source, or no arguments");
   }
   for (const field of Object.keys(process.env)) {
     const key = field.toUpperCase();
@@ -328,7 +328,7 @@ async function main() {
       ? migrateFullLeadHistory(database, isolatedWorkspace)
       : run(process.execPath, migrateArgs, { env });
     await migrateCurrent();
-    await verifyMigrationJournal(database, isolatedWorkspace, 10);
+    await verifyMigrationJournal(database, isolatedWorkspace, 11);
     if ((version < 8 || !version) && (await database.query("select 1 from crm_targets limit 1")).rowCount) {
       throw new Error("Migration must not seed targets");
     }
@@ -342,7 +342,7 @@ async function main() {
         throw new Error("Historical leads must not enqueue notifications when migrated");
       }
       await migrateCurrent();
-      await verifyMigrationJournal(database, isolatedWorkspace, 10);
+      await verifyMigrationJournal(database, isolatedWorkspace, 11);
       await verifyPipelineUpgrade(database, previous, version);
       if (version === 4) {
         await verifyPhase3bUpgrade(database, previous);
@@ -473,6 +473,7 @@ async function main() {
       await collectSuite("Operational sales Chromium", operations);
       await collectSuite("CRM reporting Chromium", reports);
       await collectSuite("MFA and recovery Chromium", security);
+      await collectSuite("Meta Pixel Chromium", () => run(process.execPath, ["node_modules/playwright/cli.js", "test", "--config=playwright.leads.config.ts", "meta-pixel.spec.ts", "--reporter=list,json", "--output", join(reportDir, "pixel-artifacts")], { env: { ...env, PLAYWRIGHT_JSON_OUTPUT_FILE: join(reportDir, "pixel.json") } }));
       const configurationEnv = { ...env, LEAD_NOTIFICATION_TEST_WITHOUT_PROVIDER: "1" };
       delete configurationEnv.RESEND_API_KEY;
       await collectSuite("Processor and missing-provider checks", () => runNotificationChecks(database, mail, {

@@ -1,5 +1,5 @@
-export const POLICY_VERSION = "1.0-draft";
-export const POLICY_EFFECTIVE_DATE = "2026-12-01";
+export const POLICY_VERSION = "1.1-draft";
+export const POLICY_EFFECTIVE_DATE = "2026-12-22";
 export const DATA_RETENTION_MONTHS = 24;
 
 // Pending final legal review by management.
@@ -81,8 +81,8 @@ export const privacySections: LegalSection[] = [
     title: { ar: "ملفات تعريف الارتباط والتخزين المحلي", en: "Cookies and local storage" },
     body: [
       {
-        ar: "لا نستخدم ملفات تتبّع أو تحليلات. يخزّن المتصفح تفضيل اللغة فقط (عربي/إنجليزي) في التخزين المحلي، وهو تخزين ضروري وظيفيًا. إذا أضفنا تحليلات لاحقًا فسنطلب موافقتك أولًا.",
-        en: "We do not use tracking cookies or analytics. Your browser stores only the language preference (Arabic/English) in local storage, which is strictly functional. If analytics are added later, we will ask for your consent first.",
+        ar: "نحفظ تفضيل اللغة وقرار التتبع محليًا. بعد موافقتك فقط، يستخدم الموقع العام Meta Pixel لقياس الزيارات ونقرات الهاتف وواتساب والاستفسارات الجديدة. قد تستقبل Meta عنوان IP ومعلومات المتصفح والصفحة وتستخدم ملفات تعريف الارتباط. لا نرسل حقول الاستفسار أو بيانات CRM إلى Pixel. يمكنك رفض التتبع أو سحب موافقتك من تفضيلات التتبع دون التأثير على إرسال استفسارك. صفحات CRM لا تحمل Pixel.",
+        en: "We store your language preference and tracking choice locally. Only with your permission, the public website uses Meta Pixel to measure visits, telephone and WhatsApp clicks, and new enquiries. Meta may receive your IP address, browser and page information and use cookies. We do not send enquiry fields or CRM data to Pixel. Decline or withdraw permission using Tracking preferences without affecting enquiry submission. CRM pages do not load Pixel.",
       },
     ],
   },

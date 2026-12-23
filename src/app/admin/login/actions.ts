@@ -28,14 +28,17 @@ export async function login(_previous: LoginState, formData: FormData): Promise<
 
   const [account] = await getDb().select({
     id: crmUsers.id, active: crmUsers.active, passwordHash: crmUsers.passwordHash, role: crmUsers.role,
+    mfaRequired: crmUsers.mfaRequired, mfaSecret: crmUsers.mfaSecret,
   }).from(crmUsers).where(eq(crmUsers.login, loginValid ? email : "")).limit(1);
   const matches = await verifyPassword(passwordValid ? password : "", account?.passwordHash);
-  if (!matches || !passwordValid || !account?.active || !await issueSession(account.id, account.passwordHash, account.role !== "representative")) {
+  const requiresMfa = account?.role === "owner" ||
+    (account?.role === "manager" && (account.mfaRequired || account.mfaSecret !== null));
+  if (!matches || !passwordValid || !account?.active || !await issueSession(account.id, account.passwordHash, requiresMfa)) {
     return { error: "INVALID_CREDENTIALS" };
   }
 
   const next = safeAdminPath(String(formData.get("next") ?? ""));
-  redirect(account.role === "representative" ? next : `/admin/login/mfa?next=${encodeURIComponent(next)}`);
+  redirect(requiresMfa ? `/admin/login/mfa?next=${encodeURIComponent(next)}` : next);
 }
 
 export async function logout(): Promise<void> {

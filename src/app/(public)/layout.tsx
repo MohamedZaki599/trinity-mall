@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import "./globals.css";
-import "./overrides.css";
-import "./production.css";
+import "../globals.css";
+import "../overrides.css";
+import "../production.css";
 import { FloatingWhatsApp } from "@/components/floating-whatsapp";
 import { LanguageProvider } from "@/components/language-provider";
 import { MetaPixel } from "@/components/meta-pixel";
 import { siteUrl } from "@/lib/env";
 
-const enableMetaPixel = process.env.TRINITY_LEAD_INTEGRATION_TEST !== "1";
+
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -103,7 +103,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {children}
           <FloatingWhatsApp />
         </LanguageProvider>
-        {enableMetaPixel ? <MetaPixel /> : null}
+        <MetaPixel />
       </body>
     </html>
   );

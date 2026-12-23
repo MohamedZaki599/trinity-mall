@@ -17,21 +17,23 @@ export async function sessionTokenHash() {
   return token && /^[\w-]{43}$/.test(token) ? tokenHash(token) : null;
 }
 
-export async function issueSession(userId: string, expectedPasswordHash: string, privileged: boolean) {
+export async function issueSession(userId: string, expectedPasswordHash: string, requiresMfa: boolean) {
   const token = randomBytes(32).toString("base64url");
   const previous = await sessionTokenHash();
-  const pendingSecret = privileged ? encryptMfa(newMfaSecret(), userId) : null;
+  const pendingSecret = requiresMfa ? encryptMfa(newMfaSecret(), userId) : null;
   const { rows } = await getDb().execute<{ created: boolean }>(sql`
     with account as materialized (
-      select id, role, mfa_secret from crm_users where id = ${userId} and active
+      select id, role, mfa_secret,
+        (role = 'owner' or (role = 'manager' and (mfa_required or mfa_secret is not null))) as requires_mfa
+      from crm_users where id = ${userId} and active
         and password_hash = ${expectedPasswordHash} for share
     ), created as (
       insert into crm_sessions (token_hash, user_id, issued_at, expires_at, scope, pending_secret)
       select ${tokenHash(token)}, id, statement_timestamp(), statement_timestamp() +
-        case when role = 'representative' then interval '8 hours' else interval '10 minutes' end,
-        case when role = 'representative' then 'full' else 'mfa' end,
-        case when role <> 'representative' and mfa_secret is null then ${pendingSecret} else null end
-      from account where (role <> 'representative') = ${privileged} returning 1
+        case when requires_mfa then interval '10 minutes' else interval '8 hours' end,
+        case when requires_mfa then 'mfa' else 'full' end,
+        case when requires_mfa and mfa_secret is null then ${pendingSecret} else null end
+      from account where requires_mfa = ${requiresMfa} returning 1
     ), rotated as (
       delete from crm_sessions where token_hash = ${previous} and exists (select 1 from created)
     )
@@ -43,7 +45,7 @@ export async function issueSession(userId: string, expectedPasswordHash: string,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: privileged ? 600 : ADMIN_SESSION_MAX_AGE,
+    maxAge: requiresMfa ? 600 : ADMIN_SESSION_MAX_AGE,
   });
   return true;
 }

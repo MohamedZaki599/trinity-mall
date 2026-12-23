@@ -41,6 +41,7 @@ export const crmUsers = pgTable("crm_users", {
   role: text("role").$type<CrmRole>().notNull(),
   active: boolean("active").notNull().default(true),
   mfaSecret: text("mfa_secret"),
+  mfaRequired: boolean("mfa_required").notNull().default(false),
   mfaLastStep: integer("mfa_last_step").notNull().default(-1),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
