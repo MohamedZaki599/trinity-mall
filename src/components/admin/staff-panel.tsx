@@ -24,7 +24,11 @@ function StaffForm({ operation, id, submit, children }: {
     server: tr("تعذّر الحفظ. حاول مرة أخرى.", "Unable to save. Try again."),
   };
   return (
-    <form action={action} className="lead-follow-up-editor">
+    <form action={action} className={`lead-follow-up-editor${operation === "create" ? " crm-staff-create" : ""}`}
+      onSubmit={(event) => {
+        if (operation === "deactivate" && !window.confirm(tr("تعطيل هذا الحساب؟ لن يتمكن صاحبه من تسجيل الدخول.",
+          "Deactivate this account? Its owner will no longer be able to sign in."))) event.preventDefault();
+      }}>
       <input type="hidden" name="operation" value={operation} />
       {id && <input type="hidden" name="id" value={id} />}
       {children}
@@ -69,13 +73,15 @@ export function StaffPanel({ accounts, allowed }: { accounts: StaffAccount[]; al
         <RoleSelect initial="representative" />
         <PasswordField />
       </StaffForm>
-      <ul>
+      <ul className="crm-staff-list">
         {accounts.map((account) => (
-          <li key={account.id}>
+          <li key={account.id} className="crm-staff-card">
             <details>
               <summary>
                 <bdi>{account.name}</bdi> · <bdi>{account.login}</bdi> · {tr(...roleNames[account.role])} ·{" "}
-                {account.active ? tr("نشط", "Active") : tr("غير نشط", "Inactive")}
+                <span className={`crm-staff-state${account.active ? " is-active" : " is-inactive"}`}>
+                  {account.active ? tr("نشط", "Active") : tr("غير نشط", "Inactive")}
+                </span>
               </summary>
               <StaffForm operation="role" id={account.id} submit={tr("حفظ الدور", "Save role")}>
                 <RoleSelect initial={account.role} />
@@ -90,6 +96,8 @@ export function StaffPanel({ accounts, allowed }: { accounts: StaffAccount[]; al
           </li>
         ))}
       </ul>
+      {!accounts.length && <p className="crm-staff-empty">{tr("لا توجد حسابات فريق بعد. أنشئ الحساب الأول من النموذج أعلاه.",
+        "No team accounts yet. Create the first account using the form above.")}</p>}
     </>
   );
 }

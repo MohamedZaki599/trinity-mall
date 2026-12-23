@@ -7,9 +7,9 @@ import { verifyMfa, type MfaState } from "@/app/admin/login/mfa/actions";
 export function MfaForm({ secret, next }: { secret?: string; next: string }) {
   const { tr, locale, setLocale } = useLanguage();
   const [state, action, pending] = useActionState<MfaState, FormData>(verifyMfa, {});
-  return <section className="section container narrow">
+  return <section className="section container narrow crm-mfa-shell">
     <h1>{tr("التحقق بخطوتين", "Multi-factor authentication")}</h1>
-    <button type="button" onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>{tr("English", "العربية")}</button>
+    <button className="text-cta" type="button" onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>{tr("English", "العربية")}</button>
     {state.done ? <>
       <h2>{tr("رموز الاسترداد", "Recovery codes")}</h2>
       <p>{tr("احفظ هذه الرموز في مكان آمن. يظهر كل رمز مرة واحدة ويستخدم مرة واحدة فقط.", "Save these codes securely. They are shown once and each can be used only once.")}</p>

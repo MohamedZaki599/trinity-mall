@@ -91,6 +91,7 @@ export function CrmReport({ data, targets, reminders, filters, role, dashboard, 
   const date = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeZone: "UTC" });
   const day = (value: string) => date.format(new Date(value + "T12:00:00Z"));
   const number = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-GB", { maximumFractionDigits: 1 });
+  const kpiNumber = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
   const targetNumber = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-GB", { maximumFractionDigits: 6 });
   const value = (amount: number | null) => amount === null ? tr("غير متاح", "Unavailable") : number.format(amount);
   const options = (choices: Record<string, Labels>) => Object.entries(choices)
@@ -159,9 +160,9 @@ export function CrmReport({ data, targets, reminders, filters, role, dashboard, 
     {dashboard && filters.valid && <section className="crm-dashboard-kpis" aria-label={tr("ملخص مؤشرات العملاء", "Lead KPI summary")}>
       {dashboardKpis.map(({ section, key, href, row }) => row && <a className="crm-kpi-card" key={`${section}-${key}`} href={href}>
         <span>{reportLabel(row, tr)}</span>
-        <strong>{value(row.value)}</strong>
+        <strong><bdi dir="ltr">{kpiNumber.format(row.value ?? 0)}</bdi></strong>
         {row.period && filters.comparable && row.previous !== null && <small>
-          {tr("السابق", "Previous")} · {value(row.previous)} · {tr("الفرق", "Change")} {row.value !== null && row.value - row.previous > 0 ? "+" : ""}{value(row.value !== null && row.previous !== null ? row.value - row.previous : null)}
+          {tr("السابق", "Previous")} · <bdi dir="ltr">{kpiNumber.format(row.previous)}</bdi> · {tr("الفرق", "Change")} <bdi dir="ltr">{row.value !== null && row.value - row.previous > 0 ? "+" : ""}{kpiNumber.format(row.value !== null ? row.value - row.previous : 0)}</bdi>
         </small>}
         <span className="crm-kpi-link-hint">{tr("عرض التفاصيل", "Open details")}</span>
       </a>)}

@@ -15,7 +15,7 @@ export default async function StaffPage() {
   return (
     <main className="inner-page dashboard-page">
       <CrmNav user={user} showStaff={allowed} />
-      <StaffPanel accounts={accounts} allowed={allowed && accounts.length > 0} />
+      <StaffPanel accounts={accounts} allowed={allowed} />
     </main>
   );
 }
