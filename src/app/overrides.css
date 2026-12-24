@@ -431,3 +431,190 @@ html[dir="ltr"] .crm-operations, html[dir="ltr"] .crm-history { grid-column: 1; 
   .crm-report-table { max-width: calc(100vw - 1.25rem); }
   .crm-report-table table { min-width: 32rem; }
 }
+
+/* Manager report hierarchy: compact KPIs, section cards, and contained detail rows. */
+.crm-report {
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.crm-report-heading { scroll-margin-block-start: 5rem; }
+.crm-report-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .8rem;
+  margin-block: 1rem 1.25rem;
+}
+.crm-report-kpi {
+  min-width: 0;
+  min-height: 7.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .2rem;
+  padding: .9rem 1rem;
+  border: 1px solid var(--line);
+  border-inline-start: .22rem solid var(--gold);
+  border-radius: .55rem;
+  background: linear-gradient(145deg, var(--surface-2), var(--surface));
+}
+.crm-report-kpi-label {
+  color: var(--ivory);
+  font-size: .9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.crm-report-kpi strong {
+  color: var(--gold-light);
+  font: 700 clamp(1.9rem, 3vw, 2.6rem)/1.08 Arial, Tahoma, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.crm-report-kpi small { color: var(--muted); font-size: .875rem; }
+.crm-report-filter { margin-block: 0 1.25rem; }
+.crm-report-filter > summary { min-height: 2.75rem; }
+.crm-report-filter .lead-filters { margin: .75rem 0 0; }
+.crm-report-jumps {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 8;
+  display: flex;
+  gap: .4rem;
+  margin-block: .75rem 1rem;
+  padding: .45rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  scrollbar-width: thin;
+}
+.crm-report-jumps a {
+  min-height: 2.75rem;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: .45rem .75rem;
+  border: 1px solid transparent;
+  border-radius: .35rem;
+  color: var(--ivory);
+  font-size: .9rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.crm-report-jumps a:hover, .crm-report-jumps a:focus-visible { border-color: var(--gold); background: var(--surface-2); }
+.crm-report-card {
+  min-width: 0;
+  margin-block: 1rem;
+  padding: clamp(.9rem, 2vw, 1.35rem);
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: linear-gradient(155deg, var(--surface-2), var(--surface));
+  scroll-margin-block-start: 5.5rem;
+}
+.crm-report-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: .75rem;
+}
+.crm-report-section-heading > div > p {
+  margin: 0 0 .1rem;
+  color: var(--gold-light);
+  font-size: .875rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.crm-report-section-heading h2 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.65rem); line-height: 1.25; }
+.crm-report-section-heading > span { flex: 0 0 auto; color: var(--muted); font-size: .875rem; }
+.crm-report-section > p { color: var(--muted); font-size: .9rem; }
+.crm-report-empty {
+  margin-block: .6rem;
+  padding: .8rem 1rem;
+  border: 1px dashed var(--line);
+  border-radius: .4rem;
+  color: var(--muted);
+}
+.crm-report-chart { margin-block: .75rem 1rem; }
+.crm-report-chart .lead-toolbar-actions { gap: .75rem; }
+.crm-report-chart ul { grid-template-columns: 1fr; gap: .55rem; margin: 0; }
+.crm-report-chart li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) minmax(2.5rem, auto);
+  align-items: center;
+  gap: .2rem .8rem;
+  padding: .6rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: rgb(255 255 255 / 2%);
+  font-size: .95rem;
+}
+.crm-report-chart meter {
+  grid-column: 1 / -1;
+  inline-size: 100%;
+  block-size: .8rem;
+  margin: 0;
+  accent-color: var(--gold);
+}
+.crm-report-table { inline-size: 100%; margin-block: .65rem; border: 1px solid var(--line); border-radius: .45rem; }
+.crm-report-table table { min-width: 0; }
+.crm-report-table :is(th, td) { padding: .7rem .8rem; font-size: .9rem; }
+.crm-report-table thead { color: var(--gold-light); background: rgb(255 255 255 / 3%); }
+.crm-report-table td { font-weight: 650; font-size: 1rem; }
+.crm-report-zero { margin-block-start: .7rem; border-block-start: 1px solid var(--line); }
+.crm-report-zero > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.crm-report-staff-list { display: grid; gap: .65rem; }
+.crm-report-staff-row {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(8rem, .65fr) minmax(0, 2fr);
+  align-items: center;
+  gap: .75rem;
+  padding: .8rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: rgb(255 255 255 / 2%);
+}
+.crm-report-staff-row h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.crm-report-staff-row dl { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; margin: 0; }
+.crm-report-staff-row dl > div { min-width: 0; padding: .35rem .45rem; border-inline-start: 1px solid var(--line); }
+.crm-report-staff-row dl > div.is-zero { opacity: .58; }
+.crm-report-staff-row dt { color: var(--muted); font-size: .875rem; line-height: 1.25; }
+.crm-report-staff-row dd { margin: .15rem 0 0; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.crm-report-staff-row dd small { display: block; color: var(--muted); font-size: .875rem; font-weight: 400; }
+.crm-report :where(button, a, input, select, summary):focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+@media (max-width: 900px) {
+  .crm-report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crm-report-staff-row { grid-template-columns: 1fr; }
+  .crm-report-staff-row dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .crm-report-kpis { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+  .crm-report-kpi { min-height: 5.7rem; padding: .75rem .9rem; }
+  .crm-report-kpi strong { font-size: 2rem; }
+  .crm-report-kpi-label { white-space: normal; }
+  .crm-report-card { padding: .85rem; }
+  .crm-report-section-heading { align-items: start; flex-direction: column; gap: .3rem; }
+  .crm-report-chart li { grid-template-columns: minmax(0, 1fr) auto; }
+  .crm-report-staff-row dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crm-report-table { max-width: 100%; }
+  .crm-report-table table { min-width: 0; }
+  .crm-report-table :is(th, td) { padding: .6rem .55rem; overflow-wrap: anywhere; }
+}
+@media print {
+  .crm-report-jumps, .crm-report-filter, .crm-report-chart .crm-report-controls,
+  .crm-report-zero > summary { display: none !important; }
+  .crm-report-kpis { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .crm-report-card { break-inside: avoid; border-color: #999; background: white; color: black; }
+  .crm-report-card h2, .crm-report-staff-row h3, .crm-report-table :is(th, td) { color: black; }
+  .crm-report-zero:not([open]) > .crm-report-table { display: block !important; }
+}

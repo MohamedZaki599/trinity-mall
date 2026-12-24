@@ -69,6 +69,51 @@ function dashboardKpi(page: Page, key: string) {
   return page.locator(`.crm-kpi-card[data-metric="${key}"] strong > bdi`).first();
 }
 
+async function revealZeroMetrics(page: Page, section: string) {
+  const zeroMetrics = page.locator(`#report-section-${section} details.crm-report-zero`);
+  if (await zeroMetrics.count()) await zeroMetrics.locator("summary").first().click();
+}
+
+test("manager report presentation preserves KPI values, compact staff rows and mobile navigation", async ({ page, context }, testInfo) => {
+  await login(context, manager.login);
+  await lead("2025-04-25T10:00:00Z", manager.id);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/reports");
+  await expect(page.getByRole("heading", { name: "CRM reports" })).toBeVisible();
+  const filtersPanel = page.locator(".crm-report-filter").first();
+  await expect(filtersPanel).not.toHaveAttribute("open", "");
+  await filtersPanel.locator("summary").click();
+  await expect(filtersPanel.getByLabel("Period")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Report sections" }).getByRole("link").first()).toHaveAttribute("href", "#report-section-targets");
+
+  await page.goto("/admin/reports?" + filters);
+  await expect(page.locator(".crm-report-kpi")).toHaveCount(8);
+  for (const key of ["leads.total", "leads.new_period", "leads.qualified"]) {
+    const section = key.split(".")[0];
+    const cardValue = page.locator(`.crm-report-kpi[data-metric="${key}"] strong bdi`);
+    const tableValue = page.locator(`#report-section-${section} tr[data-metric="${key}"] td`).first();
+    await expect(cardValue).toHaveText(await tableValue.innerText());
+  }
+  const activityZeros = page.locator("#report-section-activity details.crm-report-zero");
+  await expect(activityZeros).toHaveCount(1);
+  await expect(activityZeros).not.toHaveAttribute("open", "");
+  await activityZeros.locator("summary").first().click();
+  await expect(metric(page, "activity.calls")).toHaveText(["0", "0"]);
+
+  const staffRows = page.locator("#report-section-staff .crm-report-staff-row");
+  const staffNames = await staffRows.locator("h3").allTextContents();
+  expect(staffNames.length).toBeGreaterThan(0);
+  expect(new Set(staffNames).size).toBe(staffNames.length);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await testInfo.attach("reports-390-en-ltr", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "العربية" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByRole("heading", { name: "تقارير إدارة العملاء" })).toBeVisible();
+  await testInfo.attach("reports-390-ar-rtl", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+});
+
 test("Cairo day uses half-open DST boundaries and excludes demo and archived leads", async ({ page, context }) => {
   await login(context, owner.login);
   await lead("2025-04-24T21:59:59.999Z", null);
@@ -174,6 +219,7 @@ test("CRM navigation stays collapsed accessibly and lead rows remain usable at m
 test("past legacy follow-up dates do not inflate overdue open-task counts", async ({ page, context }) => {
   await login(context, manager.login);
   await page.goto("/admin/reports");
+  await revealZeroMetrics(page, "leads");
   const noFollowupBefore = Number(await metric(page, "leads.no_followup").first().innerText());
   const legacy = await lead("2025-04-25T10:00:00Z", assigned.id);
   const overdueTask = await lead("2025-04-25T10:00:00Z", assigned.id);
@@ -242,6 +288,7 @@ test("historical stage attribution uses the transition actor and current counts 
     values ($1,'staff',$2,'enquiry.status_changed','qualified','lost','{"pipeline":true,"lossReason":"price_mismatch"}',
       '2025-04-25T11:00:00Z')`, [entry, manager.id]);
   await page.goto("/admin/reports?" + filters + "&staff=" + manager.id);
+  await revealZeroMetrics(page, "leads");
   await expect(metric(page, "leads.new_period")).toHaveText(["0", "0"]);
   await expect(metric(page, "losses.lost_leads")).toHaveText(["1", "0"]);
   await expect(metric(page, "losses.price_mismatch")).toHaveText(["1", "0"]);
@@ -251,6 +298,7 @@ test("historical stage attribution uses the transition actor and current counts 
 test("missing observation, zero counts and invalid dates have distinct results", async ({ page, context }) => {
   await login(context, owner.login);
   await page.goto("/admin/reports?" + filters);
+  await revealZeroMetrics(page, "activity");
   await expect(metric(page, "activity.calls")).toHaveText(["0", "0"]);
   await expect(metric(page, "activity.first_attempt")).toHaveText(["Unavailable", "Unavailable"]);
   await page.goto("/admin/reports?period=custom&from=2025-02-31&to=2025-02-01");
@@ -413,7 +461,7 @@ test("responsive English and Arabic reporting keeps a visible tabular chart alte
   await expect(page.getByRole("heading", { name: "CRM reports" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.getByRole("row", { name: "Referral 1 0" })).toBeVisible();
-  const sources = page.locator('section[aria-labelledby="report-sources"]:visible');
+  const sources = page.locator('section[aria-labelledby="report-heading-sources"]:visible');
   await sources.getByLabel("Highlight category").selectOption("referral");
   await sources.getByLabel("Chart period").selectOption("previous");
   await expect(sources.getByRole("list", { name: "Chart" })).toContainText("Referral · 0");
