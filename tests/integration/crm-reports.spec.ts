@@ -88,6 +88,7 @@ test("manager report presentation preserves KPI values, compact staff rows and m
 
   await page.goto("/admin/reports?" + filters);
   await expect(page.locator(".crm-report-kpi")).toHaveCount(8);
+  await expect(page.locator('.crm-report-kpi[data-metric="notifications.failed"] .crm-report-kpi-label')).toHaveText("Notification queue health");
   for (const key of ["leads.total", "leads.new_period", "leads.qualified"]) {
     const section = key.split(".")[0];
     const cardValue = page.locator(`.crm-report-kpi[data-metric="${key}"] strong bdi`);
@@ -107,10 +108,22 @@ test("manager report presentation preserves KPI values, compact staff rows and m
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await testInfo.attach("reports-390-en-ltr", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const jumpNav = page.getByRole("navigation", { name: "Report sections" });
+  await expect.poll(() => jumpNav.evaluate((nav) => getComputedStyle(nav).flexWrap)).toBe("wrap");
+  expect(await jumpNav.evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true);
+  await expect(page.locator("#report-section-staff .crm-report-staff-head > span")).toHaveCount(8);
+  await expect(page.locator("#report-section-staff .crm-report-staff-head")).toBeVisible();
+  await jumpNav.getByRole("link", { name: "Sources" }).click();
+  await expect.poll(() => page.locator("#report-section-sources").evaluate((section) => section.getBoundingClientRect().top)).toBeGreaterThanOrEqual(120);
+
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "العربية" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: "تقارير إدارة العملاء" })).toBeVisible();
+  const reportNumerals = (await page.locator(".crm-report bdi[dir='ltr']").allTextContents()).join(" ");
+  expect(reportNumerals).not.toMatch(/[٠-٩۰-۹]/);
   await testInfo.attach("reports-390-ar-rtl", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 });
 
