@@ -10,7 +10,7 @@ import type { ReminderRow } from "@/db/operations-reads";
 import { formatCairoDateTime } from "@/lib/datetime/cairo";
 import { activityKinds, outcomes, workStates } from "@/lib/leads/operations";
 import { isKey, lossReasons, reviewLabel, sources, stages, unitTypes, type Labels } from "@/lib/leads/pipeline";
-import { reportQuery, type ReportFilters } from "@/lib/leads/report-filters";
+import { leadDrilldownQuery, reportQuery, type ReportFilters } from "@/lib/leads/report-filters";
 import { targetDirections, targetMetrics, targetPeriods, type TargetProgress } from "@/lib/leads/target-metrics";
 import {
   assessmentKinds, metricLabels, reportPresets, reportSections, type MetricRow, type ReportData,
@@ -101,13 +101,31 @@ export function CrmReport({ data, targets, reminders, filters, role, dashboard, 
     + Number(Boolean(filters.source)) + Number(Boolean(filters.unit)) + Number(Boolean(filters.stage))
     + Number(Boolean(filters.kind)) + Number(Boolean(filters.state));
   const metric = (section: string, key: string) => data.rows.find((row) => row.section === section && row.key === key);
+  const leadHref = (overrides: Record<string, string> = {}, period = false) => {
+    const query = leadDrilldownQuery(filters, overrides, period).toString();
+    return `/admin/leads${query ? `?${query}` : ""}`;
+  };
+  const workHref = (view: string, due: string) => {
+    const query = new URLSearchParams({ due, scope: "report", asOf: filters.now });
+    if (due === "upcoming") {
+      query.set("rolling", "1");
+      query.set("date", filters.today);
+      query.set("kind", "viewing");
+    }
+    if (filters.staff && !personal) query.set("staff", filters.staff);
+    for (const key of ["source", "unit", "stage", "kind", "state"] as const) {
+      if (filters[key]) query.set(key, filters[key]);
+    }
+    return `/admin/work/${teamSuffix}${view}?${query}`;
+  };
   const dashboardKpis = [
-    { section: "leads", key: "total", href: "/admin/leads" },
-    { section: "leads", key: "new_period", href: `/admin/leads?from=${filters.from}&to=${filters.to}` },
-    ...(!personal ? [{ section: "leads", key: "unassigned", href: "/admin/leads?followUp=unassigned" }] : []),
-    { section: "leads", key: "qualified", href: "/admin/leads?status=qualified" },
-    { section: "tasks", key: "overdue", href: `/admin/work/${teamSuffix}tasks?due=overdue` },
-    { section: "viewings", key: "until_viewing", href: `/admin/work/${teamSuffix}calendar` },
+    { section: "leads", key: "total", href: leadHref() },
+    { section: "leads", key: "new_period", href: leadHref({}, true) },
+    ...(!personal ? [{ section: "leads", key: "unassigned", href: leadHref({ followUp: "unassigned" }) }] : []),
+    { section: "leads", key: "qualified", href: leadHref(filters.stage && filters.stage !== "qualified" ? {} : { status: "qualified" }) },
+    { section: "leads", key: "no_followup", href: leadHref({ followUp: "missing" }) },
+    { section: "tasks", key: "overdue", href: filters.kind === "viewing" ? undefined : workHref("tasks", "overdue") },
+    { section: "viewings", key: "until_viewing", href: filters.kind === "task" ? undefined : workHref("calendar", "upcoming") },
   ].map((item) => ({ ...item, row: metric(item.section, item.key) })).filter((item) => item.row);
   const filterFields = <>
     <label>{tr("الفترة", "Period")}<select name="period" defaultValue={filters.preset}
@@ -158,14 +176,25 @@ export function CrmReport({ data, targets, reminders, filters, role, dashboard, 
       {printable && <button className="button button-primary crm-report-controls" type="button" onClick={() => window.print()}>{tr("طباعة", "Print")}</button>}
     </header>
     {dashboard && filters.valid && <section className="crm-dashboard-kpis" aria-label={tr("ملخص مؤشرات العملاء", "Lead KPI summary")}>
-      {dashboardKpis.map(({ section, key, href, row }) => row && <a className="crm-kpi-card" key={`${section}-${key}`} href={href}>
-        <span>{reportLabel(row, tr)}</span>
-        <strong><bdi dir="ltr">{kpiNumber.format(row.value ?? 0)}</bdi></strong>
-        {row.period && filters.comparable && row.previous !== null && <small>
-          {tr("السابق", "Previous")} · <bdi dir="ltr">{kpiNumber.format(row.previous)}</bdi> · {tr("الفرق", "Change")} <bdi dir="ltr">{row.value !== null && row.value - row.previous > 0 ? "+" : ""}{kpiNumber.format(row.value !== null ? row.value - row.previous : 0)}</bdi>
-        </small>}
-        <span className="crm-kpi-link-hint">{tr("عرض التفاصيل", "Open details")}</span>
-      </a>)}
+      {dashboardKpis.map(({ section, key, href, row }) => {
+        if (!row) return null;
+        const content = <>
+          <span>{reportLabel(row, tr)}</span>
+          <small className="crm-kpi-definition">{row.period
+            ? tr("خلال فترة التقرير", "Within reporting period")
+            : section === "viewings" ? tr("مواعيد مفتوحة خلال ٧ أيام", "Open viewings within 7 days")
+              : section === "tasks" ? tr("حالة العمل المفتوح الآن", "Current open-work status")
+                : tr("الحالة الحالية", "Current state")}</small>
+          <strong><bdi dir="ltr">{kpiNumber.format(row.value ?? 0)}</bdi></strong>
+          {row.period && filters.comparable && row.previous !== null && <small>
+            {tr("السابق", "Previous")} · <bdi dir="ltr">{kpiNumber.format(row.previous)}</bdi> · {tr("الفرق", "Change")} <bdi dir="ltr">{row.value !== null && row.value - row.previous > 0 ? "+" : ""}{kpiNumber.format(row.value !== null ? row.value - row.previous : 0)}</bdi>
+          </small>}
+          {href && <span className="crm-kpi-link-hint">{tr("عرض التفاصيل", "Open details")}</span>}
+          {!href && <span className="crm-kpi-link-hint">{tr("لا ينطبق على نوع العمل الحالي", "Not applicable to the selected work type")}</span>}
+        </>;
+        return href ? <a className="crm-kpi-card" data-metric={`${section}.${key}`} key={`${section}-${key}`} href={href}>{content}</a>
+          : <div className="crm-kpi-card" data-metric={`${section}.${key}`} key={`${section}-${key}`}>{content}</div>;
+      })}
     </section>}
     {!printable && dashboard && <details className="crm-filter-panel" open={activeFilters > 0}>
       <summary>{tr("الفلاتر", "Filters")} <span>{activeFilters} {tr("نشطة", "active")}</span></summary>

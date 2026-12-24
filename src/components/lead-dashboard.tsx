@@ -5,11 +5,19 @@
 import { deleteLead, removeDemoLeads, updateLeadFollowUp } from "@/app/actions/admin";
 import { restore } from "@/app/actions/pipeline";
 import { StatusSelect } from "@/components/admin/status-select";
+import type { EnquiryCategory } from "@/db/schema";
 import { useLanguage } from "@/components/language-provider";
 import type { LeadRow, PipelineFilters, readPipeline } from "@/db/pipeline-reads";
 import type { CrmRole } from "@/db/schema";
 import { formatCairoDate, formatCairoDateTime, formatCairoDateTimeInput } from "@/lib/datetime/cairo";
 import { stages, stageKeys, sources, unitTypes, reviewLabel, isKey, type PipelineStage } from "@/lib/leads/pipeline";
+
+const requestTypes: Record<EnquiryCategory, [string, string]> = {
+  buy: ["شراء / امتلاك", "Buy / own"],
+  lease: ["تأجير", "Lease"],
+  corporate: ["شراكة مؤسسية", "Corporate partnership"],
+  general: ["استفسار عام", "General enquiry"],
+} as const;
 import { useActionState, useEffect, useState } from "react";
 
 type StaffChoice = { id: string; name: string };
@@ -77,6 +85,7 @@ export function LeadDashboard({ data, filters, role }: { data: Dataset; filters:
         <label>{tr("موعد المتابعة", "Follow-up")}
           <select name="followUp" defaultValue={filters.followUp}>
             <option value="">{tr("كل المواعيد", "All follow-ups")}</option>
+            <option value="missing">{tr("لا توجد متابعة مستقبلية", "No future follow-up")}</option>
             <option value="overdue">{tr("المتأخرة", "Overdue")}</option>
             {management && <option value="unassigned">{tr("بدون مسؤول", "Unassigned")}</option>}
             {management && <option value="inactive">{tr("مسؤول غير نشط", "Inactive assignee")}</option>}
@@ -85,7 +94,15 @@ export function LeadDashboard({ data, filters, role }: { data: Dataset; filters:
         <label>{tr("المصدر", "Source")}
           <select name="source" defaultValue={filters.source}>
             <option value="">{tr("كل المصادر", "All sources")}</option>
+            <option value="unknown">{tr("غير محدد", "Unknown")}</option>
             {Object.entries(sources).map(([key, label]) => <option key={key} value={key}>{tr(...label)}</option>)}
+          </select>
+        </label>
+        <label>{tr("نوع الوحدة", "Unit interest")}
+          <select name="unit" defaultValue={filters.unit}>
+            <option value="">{tr("كل الأنواع", "All types")}</option>
+            <option value="unknown">{tr("غير محدد", "Unknown")}</option>
+            {Object.entries(unitTypes).map(([key, label]) => <option key={key} value={key}>{tr(...label)}</option>)}
           </select>
         </label>
         {management && <>
@@ -160,6 +177,7 @@ export function LeadDashboard({ data, filters, role }: { data: Dataset; filters:
               <table>
                 <thead><tr>
                   <th scope="col">{tr("العميل والهاتف", "Customer and phone")}</th>
+                  <th scope="col">{tr("نوع الطلب", "Request type")}</th>
                   <th scope="col">{tr("نوع الوحدة", "Unit type")}</th>
                   <th scope="col">{tr("المصدر", "Source")}</th>
                   <th scope="col">{tr("المرحلة", "Stage")}</th>
@@ -171,6 +189,8 @@ export function LeadDashboard({ data, filters, role }: { data: Dataset; filters:
                   {leads.map((lead) => (
                     <tr key={lead.id} className={lead.isOverdue ? "lead-overdue" : undefined}>
                       <td data-label={tr("العميل والهاتف", "Customer and phone")}><LeadLink lead={lead} /><span><bdi dir="ltr">{lead.phone}</bdi></span></td>
+                      <td data-label={tr("نوع الطلب", "Request type")}>{lead.category in requestTypes
+                        ? tr(...requestTypes[lead.category as EnquiryCategory]) : tr("استفسار", "Enquiry")}</td>
                       <td data-label={tr("نوع الوحدة", "Unit type")}>{lead.unitType ? tr(...unitTypes[lead.unitType]) : "—"}</td>
                       <td data-label={tr("المصدر", "Source")}>{isKey(sources, lead.source) ? tr(...sources[lead.source]) : <bdi>{lead.source}</bdi>}</td>
                       <td data-label={tr("المرحلة", "Stage")}>{lead.archived ? stageLabel(lead.status)
@@ -180,7 +200,15 @@ export function LeadDashboard({ data, filters, role }: { data: Dataset; filters:
                         {!lead.archived && <FollowUpEditor lead={lead} assignees={management ? assignees : null} />}
                       </td>
                       <td data-label={tr("تاريخ الإنشاء", "Created")}><bdi>{formatCairoDate(new Date(lead.createdAt))}</bdi></td>
-                      <td data-label={tr("الإجراءات", "Actions")}>{management && <ArchiveControl lead={lead} />}</td>
+                      <td data-label={tr("الإجراءات", "Actions")}>
+                        <div className="lead-contact-actions" aria-label={tr("التواصل مع العميل", "Contact this customer")}>
+                          <a href={`tel:${lead.phone}`} aria-label={tr(`اتصال بـ ${lead.name}`, `Call ${lead.name}`)}>{tr("اتصال", "Call")}</a>
+                          <a href={`https://wa.me/${lead.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer"
+                            aria-label={tr(`واتساب ${lead.name}`, `WhatsApp ${lead.name}`)}>{tr("واتساب", "WhatsApp")}</a>
+                          <a href={`/admin/leads/${lead.id}`}>{tr("التفاصيل", "Details")}</a>
+                        </div>
+                        {management && <ArchiveControl lead={lead} />}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -205,13 +233,17 @@ function LeadLink({ lead, card }: { lead: LeadRow; card?: boolean }) {
 
 export function LeadFollowUp({ lead }: { lead: LeadRow }) {
   const { tr, locale } = useLanguage();
+  const followUpKind = lead.taskFollowUpAt
+    ? tr("مهمة متابعة مجدولة", "Scheduled follow-up task")
+    : lead.legacyFollowUpAt ? tr("موعد متابعة قديم", "Legacy follow-up date") : tr("لا توجد متابعة قادمة", "No future follow-up");
   return <div className="lead-follow-up-summary">
     <strong><bdi>{lead.assignedName || tr("بدون مسؤول", "Unassigned")}</bdi></strong>
     {lead.assignedActive === false && <span>{tr("حساب غير نشط", "Inactive account")}</span>}
     {lead.legacyAssignment && <span>{tr("التعيين السابق", "Legacy assignment")} · <bdi>{lead.legacyAssignment}</bdi></span>}
-    <span>{lead.nextFollowUpAt ? formatCairoDateTime(new Date(lead.nextFollowUpAt), locale) : tr("لا يوجد موعد", "No date set")}
+    <span>{followUpKind} · {lead.nextFollowUpAt ? formatCairoDateTime(new Date(lead.nextFollowUpAt), locale) : tr("لا يوجد موعد", "No date set")}
       {" · "}{tr("بتوقيت القاهرة", "Cairo time")}</span>
-    {lead.isOverdue && <em className="overdue-badge">{tr("متأخر", "Overdue")}</em>}
+    {lead.isOverdue && <em className="overdue-badge">{lead.taskFollowUpAt
+      ? tr("مهمة متأخرة", "Overdue task") : tr("موعد قديم متأخر", "Past legacy date")}</em>}
   </div>;
 }
 

@@ -3,6 +3,8 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { authorizedActor, leadIsVisible } from "@/db/crm-auth";
 import { currentThreshold } from "./operations-writes";
+import { effectiveStage } from "@/db/pipeline-sql";
+import { isKey, sources, stages, unitTypes } from "@/lib/leads/pipeline";
 import type { ReminderLevel, WorkKind } from "@/lib/leads/operations";
 
 const suspended = sql`coalesce(e.work_archived_at >= w.activated_at, false)`;
@@ -28,8 +30,8 @@ const workProjection = sql`w.id, e.id as "leadId", e.name as "leadName", w.kind,
 
 export async function readWork(hash: string, options: {
   team?: boolean; lead?: string; workId?: string; page: number; kind?: WorkKind; state?: string; priority?: string;
-  type?: string; staff?: string; inactive?: boolean; review?: boolean; overdue?: boolean;
-  from?: string; to?: string; calendar?: boolean; upcoming?: boolean;
+  type?: string; staff?: string; source?: string; unit?: string; stage?: string; reportScope?: boolean; inactive?: boolean; review?: boolean; overdue?: boolean;
+  from?: string; to?: string; calendar?: boolean; upcoming?: boolean; moment?: string;
 }) {
   const size = options.calendar ? 100 : 25;
   const { rows } = await getDb().execute<WorkRow>(sql`
@@ -38,6 +40,7 @@ export async function readWork(hash: string, options: {
     from lead_work w join enquiries e on e.id = w.enquiry_id cross join actor
     left join crm_users u on u.id = w.assignee_id
     where ${canRead}
+    ${options.reportScope ? sql`and not e.is_demo` : sql.empty()}
     ${options.lead ? sql`and e.id = ${options.lead}::uuid and (e.deleted_at is null or actor.role <> 'representative')`
       : sql`and e.deleted_at is null`}
     ${options.workId ? sql`and w.id = ${options.workId}::uuid` : sql.empty()}
@@ -47,10 +50,21 @@ export async function readWork(hash: string, options: {
     ${options.priority ? sql`and w.priority = ${options.priority}` : sql.empty()}
     ${options.type ? sql`and w.task_type = ${options.type}` : sql.empty()}
     ${options.staff ? sql`and w.assignee_id = ${options.staff}::uuid` : sql.empty()}
+    ${options.source && (isKey(sources, options.source) || options.source === "unknown")
+      ? options.source === "unknown" ? sql`and (e.source is null or e.source not in (${sql.join(Object.keys(sources).map((key) => sql`${key}`), sql`,`)}))`
+        : sql`and e.source = ${options.source}` : sql.empty()}
+    ${options.unit && (isKey(unitTypes, options.unit) || options.unit === "unknown")
+      ? options.unit === "unknown" ? sql`and (e.unit_type is null or e.unit_type not in (${sql.join(Object.keys(unitTypes).map((key) => sql`${key}`), sql`,`)}))`
+        : sql`and e.unit_type = ${options.unit}` : sql.empty()}
+    ${options.stage && (isKey(stages, options.stage) || options.stage === "review")
+      ? options.stage === "review" ? sql`and ${effectiveStage(sql`e.sales_stage`, sql`e.status`)} = 'review'`
+        : sql`and ${effectiveStage(sql`e.sales_stage`, sql`e.status`)} = ${options.stage}` : sql.empty()}
     ${options.inactive ? sql`and not u.active and ${open}` : sql.empty()}
     ${options.review ? sql`and ${open} and ${needsReview}` : sql.empty()}
-    ${options.overdue ? sql`and ${open} and not ${suspended} and w.starts_at < now()` : sql.empty()}
-    ${options.upcoming ? sql`and ${open} and not ${suspended} and w.starts_at >= now()` : sql.empty()}
+    ${options.overdue ? sql`and ${open} and not ${suspended} and w.starts_at < ${options.moment
+      ? sql`${options.moment}::timestamptz` : sql`now()`}` : sql.empty()}
+    ${options.upcoming ? sql`and ${open} and not ${suspended} and w.starts_at >= ${options.moment
+      ? sql`${options.moment}::timestamptz` : sql`now()`}` : sql.empty()}
     ${options.from ? options.calendar ? sql`and (w.starts_at >= ${options.from}::timestamptz
        or w.ends_at > ${options.from}::timestamptz)` : sql`and w.starts_at >= ${options.from}::timestamptz` : sql.empty()}
     ${options.to ? sql`and w.starts_at < ${options.to}::timestamptz` : sql.empty()}

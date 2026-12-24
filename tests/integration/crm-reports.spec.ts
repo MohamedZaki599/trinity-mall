@@ -62,7 +62,11 @@ async function lead(at: string, user: string | null, options: { demo?: boolean; 
 }
 
 function metric(page: Page, key: string) {
-  return page.locator(`tr[data-metric="${key}"]:visible > td`);
+  return page.locator(`tr[data-metric="${key}"]:visible > td, .crm-kpi-card[data-metric="${key}"]:visible strong bdi`);
+}
+
+function dashboardKpi(page: Page, key: string) {
+  return page.locator(`.crm-kpi-card[data-metric="${key}"] strong > bdi`).first();
 }
 
 test("Cairo day uses half-open DST boundaries and excludes demo and archived leads", async ({ page, context }) => {
@@ -78,6 +82,122 @@ test("Cairo day uses half-open DST boundaries and excludes demo and archived lea
   await expect(metric(page, "sources.referral")).toHaveText(["2", "1"]);
   await expect(metric(page, "pipeline.qualified")).toHaveText(["4"]);
   await expect(metric(page, "leads.inactive_leads")).toHaveText(["1", "—"]);
+});
+
+test("manager reports route loads and dashboard lead KPIs preserve active filters", async ({ page, context }, testInfo) => {
+  const guest = await context.request.get("/admin/reports");
+  expect(new URL(guest.url()).pathname).toBe("/admin/login");
+  await login(context, manager.login);
+  const response = await page.goto("/admin/reports?" + filters + "&staff=" + manager.id + "&stage=qualified");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "CRM reports" })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await testInfo.attach("manager-report-1440-en", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  const printAttempt = await context.request.get("/admin/reports?" + filters + "&print=1");
+  expect(await printAttempt.text()).not.toContain("class=\"crm-report-heading\"");
+
+  await lead("2025-04-25T10:00:00Z", manager.id);
+  await page.goto("/admin/dashboard?" + filters + "&staff=" + manager.id + "&stage=qualified");
+  await expect(metric(page, "leads.total")).toHaveText("1");
+  const totalHref = await page.getByRole("link", { name: /Total leads/ }).getAttribute("href");
+  expect(totalHref).not.toContain("from=");
+  expect(totalHref).not.toContain("to=");
+  expect(totalHref).toContain("assignee=" + manager.id);
+  expect(totalHref).toContain("source=referral");
+  expect(totalHref).toContain("unit=administrative");
+  expect(totalHref).toContain("status=qualified");
+  await page.goto("/admin/leads" + totalHref?.slice("/admin/leads".length));
+  await expect(page.getByLabel("Unit interest")).toHaveCount(1);
+  await expect(page.getByLabel("Unit interest")).toHaveValue("administrative");
+  await expect(page.locator(".lead-meter:visible span")).toHaveText("1");
+  await testInfo.attach("filtered-drilldown-1440-en", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+
+  await page.goto("/admin/dashboard?" + filters + "&staff=" + manager.id + "&stage=qualified");
+  await expect(dashboardKpi(page, "leads.new_period")).toHaveText("1");
+  const periodHref = await page.getByRole("link", { name: /New leads in period/ }).getAttribute("href");
+  expect(periodHref).toContain("from=2025-04-25");
+  expect(periodHref).toContain("to=2025-04-25");
+  expect(periodHref).toContain("assignee=" + manager.id);
+  expect(periodHref).toContain("source=referral");
+  expect(periodHref).toContain("unit=administrative");
+  expect(periodHref).toContain("status=qualified");
+  await page.goto("/admin/leads" + periodHref?.slice("/admin/leads".length));
+  await expect(page.locator(".lead-meter:visible span")).toHaveText("1");
+});
+
+test("CRM navigation stays collapsed accessibly and lead rows remain usable at mobile widths", async ({ page, context }, testInfo) => {
+  await login(context, manager.login);
+  const id = await lead("2025-04-25T10:00:00Z", assigned.id);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/leads?from=2025-04-25&to=2025-04-25&source=referral&unit=administrative");
+  const toggle = page.getByRole("button", { name: "Menu" });
+  const reportLink = page.getByRole("navigation", { name: "CRM navigation" }).getByRole("link", { name: "Reports" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(reportLink).toBeHidden();
+  await testInfo.attach("navigation-collapsed-390-en", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(reportLink).toBeVisible();
+  await testInfo.attach("navigation-expanded-390-en", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await page.keyboard.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+  await expect(reportLink).toBeHidden();
+  await toggle.click();
+  await reportLink.click();
+  await expect(page).toHaveURL(/\/admin\/reports$/);
+  await expect(page.getByRole("heading", { name: "CRM reports" })).toBeVisible();
+  await page.goto("/admin/leads?from=2025-04-25&to=2025-04-25&source=referral&unit=administrative");
+
+  const customer = page.getByRole("row", { name: /Synthetic Report Lead/ });
+  await expect(customer.getByRole("link", { name: `Call Synthetic Report Lead` })).toBeVisible();
+  await expect(customer.getByRole("link", { name: `WhatsApp Synthetic Report Lead` })).toBeVisible();
+  await expect(customer.getByRole("link", { name: "Details" })).toHaveAttribute("href", `/admin/leads/${id}`);
+  for (const width of [320, 360, 390, 430, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if (width <= 760) await expect(toggle).toBeVisible();
+    else await expect(reportLink).toBeVisible();
+    await testInfo.attach(`lead-list-${width}-en`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/admin/leads/${id}`);
+  await expect(page.getByRole("heading", { name: /Synthetic Report Lead/ })).toBeVisible();
+  await testInfo.attach("customer-details-390-en", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  for (const [name, url] of [["tasks", "/admin/work/tasks"], ["reminders", "/admin/work/reminders"],
+    ["calendar-week", "/admin/work/calendar?period=week"], ["calendar-month", "/admin/work/calendar?period=month"]]) {
+    await page.goto(url);
+    await testInfo.attach(`${name}-390-en`, { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  }
+});
+
+test("past legacy follow-up dates do not inflate overdue open-task counts", async ({ page, context }) => {
+  await login(context, manager.login);
+  await page.goto("/admin/reports");
+  const noFollowupBefore = Number(await metric(page, "leads.no_followup").first().innerText());
+  const legacy = await lead("2025-04-25T10:00:00Z", assigned.id);
+  const overdueTask = await lead("2025-04-25T10:00:00Z", assigned.id);
+  const completedTask = await lead("2025-04-25T10:00:00Z", assigned.id);
+  const futureViewing = await lead("2025-04-25T10:00:00Z", assigned.id);
+  await pool.query("update enquiries set next_follow_up_at=now()-interval '1 day' where id=$1", [legacy]);
+  await pool.query(`insert into lead_work
+    (enquiry_id,creator_id,assignee_id,operation,kind,task_type,priority,title,description,state,starts_at,ends_at)
+    values ($1,$3,$3,$5,'task','call','normal','Overdue open synthetic task','','pending',now()-interval '1 hour',null),
+      ($2,$3,$3,$6,'task','call','normal','Completed synthetic task','','completed',now()-interval '2 hours',null),
+      ($4,$3,$3,$7,'viewing',null,null,'Future synthetic viewing','','scheduled',now()+interval '3 days',now()+interval '3 days 1 hour')`,
+    [overdueTask, completedTask, assigned.id, futureViewing, randomUUID(), randomUUID(), randomUUID()]);
+
+  await page.goto("/admin/reports");
+  await expect(metric(page, "tasks.overdue")).toHaveText("1");
+  await expect(metric(page, "leads.no_followup").first()).toHaveText(String(noFollowupBefore + 4));
+
+  await page.goto("/admin/leads?from=2025-04-25&to=2025-04-25&source=referral&unit=administrative&followUp=missing");
+  const oldDate = page.getByRole("row", { name: /Synthetic Report Lead/ }).filter({ has: page.locator(`a[href="/admin/leads/${legacy}"]`) });
+  await expect(oldDate).toContainText("Past legacy date");
+  await expect(page.locator(".lead-meter:visible span")).toHaveText("4");
+  await page.goto("/admin/leads?from=2025-04-25&to=2025-04-25&source=referral&unit=administrative");
+  const openTask = page.getByRole("row").filter({ has: page.locator(`a[href="/admin/leads/${overdueTask}"]`) });
+  await expect(openTask).toContainText("Overdue task");
 });
 
 test("representative sees assigned leads, own activities and no team aggregates in the dashboard response", async ({ page, context }) => {
@@ -100,7 +220,8 @@ test("representative sees assigned leads, own activities and no team aggregates 
   expect(html).not.toContain(inactive.name);
   expect(html).not.toContain(other);
   expect(html).not.toContain("notifications.expired_lease");
-  await expect(metric(page, "leads.new_period")).toHaveText(["1", "0"]);
+  await expect(dashboardKpi(page, "leads.new_period")).toHaveText("1");
+  await page.locator("details").filter({ has: page.locator('tr[data-metric="activity.calls"]') }).first().locator("summary").click();
   await expect(metric(page, "activity.calls")).toHaveText(["2", "0"]);
   await expect(metric(page, "activity.contacts")).toHaveText(["1", "0"]);
   await expect(metric(page, "activity.average_attempt")).toHaveText(["5", "Unavailable"]);
@@ -152,12 +273,14 @@ test("owner notification metrics distinguish an expired lease and due backlog fr
     ($2,'synthetic-report','processing',$4,$5,now()-interval '5 minutes',now())`,
     [one, two, randomUUID(), randomUUID(), randomUUID()]);
   await page.goto("/admin/dashboard");
+  await page.locator("details").filter({ has: page.locator('tr[data-metric="notifications.pending"]') }).first().locator("summary").click();
   const counts = before.rows[0];
   await expect(metric(page, "notifications.pending")).toHaveText(String(counts.pending + 1));
   await expect(metric(page, "notifications.expired_lease")).toHaveText(String(counts.expired + 1));
   await expect(metric(page, "notifications.sent")).toHaveText(String(counts.sent));
   await login(context, manager.login);
   await page.goto("/admin/dashboard");
+  await page.locator("details").filter({ has: page.locator('tr[data-metric="notifications.expired_lease"]') }).first().locator("summary").click();
   await expect(metric(page, "notifications.expired_lease")).toHaveText(String(counts.expired + 1));
   await expect(page.getByRole("link", { name: "Download CSV" })).toHaveCount(0);
 });
@@ -274,6 +397,7 @@ test("viewing attendance uses explicit historical outcomes and only open items a
         case when state='completed' then 'Synthetic completion' end
       from events where state in ('completed','no_show')`, [id, manager.id, assigned.id]);
   await page.goto("/admin/dashboard?" + filters + "&kind=viewing");
+  await page.locator("details").filter({ has: page.locator('tr[data-metric="viewings.completed"]') }).first().locator("summary").click();
   await expect(metric(page, "viewings.completed")).toHaveText(["1", "0"]);
   await expect(metric(page, "viewings.no_show")).toHaveText(["1", "0"]);
   await expect(metric(page, "viewings.attendance_rate")).toHaveText(["50", "Unavailable"]);
@@ -281,7 +405,7 @@ test("viewing attendance uses explicit historical outcomes and only open items a
   await expect(page.getByRole("link", { name: "No-show synthetic viewing" })).toHaveCount(0);
 });
 
-test("responsive English and Arabic reporting keeps a visible tabular chart alternative and owner print view", async ({ context, page }) => {
+test("responsive English and Arabic reporting keeps a visible tabular chart alternative and owner print view", async ({ context, page }, testInfo) => {
   await login(context, owner.login);
   await lead("2025-04-25T10:00:00Z", assigned.id);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -295,9 +419,12 @@ test("responsive English and Arabic reporting keeps a visible tabular chart alte
   await expect(sources.getByRole("list", { name: "Chart" })).toContainText("Referral · 0");
   await expect(page.getByRole("row", { name: "Referral 1 0" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  await testInfo.attach("reporting-390-en-ltr", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "العربية" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { name: "تقارير إدارة العملاء" })).toBeVisible();
+  await testInfo.attach("reporting-390-ar-rtl", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
   await page.getByRole("link", { name: "تقرير للطباعة" }).click();
   await expect(page.getByRole("button", { name: "طباعة" })).toBeVisible();
   await expect(page.getByRole("button", { name: "تطبيق" })).toHaveCount(0);
@@ -336,11 +463,11 @@ test("an open dashboard refreshes periodically without reloading the document", 
   await page.clock.install();
   await page.goto("/admin/dashboard?" + filters);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(metric(page, "leads.new_period")).toHaveText(["0", "0"]);
+  await expect(dashboardKpi(page, "leads.new_period")).toHaveText("0");
   const originalDocument = await page.evaluateHandle(() => document);
   await lead("2025-04-25T10:00:00Z", assigned.id);
   await page.clock.fastForward(120_000);
-  await expect(metric(page, "leads.new_period")).toHaveText(["1", "0"]);
+  await expect(dashboardKpi(page, "leads.new_period")).toHaveText("1");
   expect(await page.evaluate((original) => original === document, originalDocument)).toBe(true);
 });
 
@@ -376,6 +503,7 @@ test("six thousand synthetic leads and activities keep reporting bounded with in
   console.log(`Warm report HTML response samples after fixture statistics refresh in ms: ${requests.join(", ")}`);
   await login(context, assigned.login);
   await page.goto("/admin/dashboard?" + filters);
-  await expect(metric(page, "leads.new_period")).toHaveText(["3,000", "0"]);
+  await expect(dashboardKpi(page, "leads.new_period")).toHaveText("3,000");
+  await page.locator("details").filter({ has: page.locator('tr[data-metric="activity.contacts"]') }).first().locator("summary").click();
   await expect(metric(page, "activity.contacts")).toHaveText(["3,000", "0"]);
 });

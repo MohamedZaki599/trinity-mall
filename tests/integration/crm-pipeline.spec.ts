@@ -33,6 +33,20 @@ async function as(context: BrowserContext, login: string) {
 function row(page: Page, name: string) {
   return page.getByRole("row").filter({ hasText: name });
 }
+
+async function openCustomerDetails(page: Page) {
+  const panel = page.locator("details.crm-edit-panel:visible");
+  if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await panel.locator(":scope > summary").click();
+  }
+}
+
+async function openHistory(page: Page) {
+  const panel = page.locator("details.crm-history:visible");
+  if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await panel.locator(":scope > summary").click();
+  }
+}
 async function seed(name: string, assignee: string | null, legacy = "new", mobile = phone) {
   const { rows: [{ id }] } = await pool.query(`
     insert into enquiries (name,phone_e164,category,assigned_user_id,status,consent_at,consent_policy_version)
@@ -161,12 +175,15 @@ test("detail HTML and RSC are private and scoped; reassignment rejects a stale r
     }
   }
   await page.goto(`${path}/${visible}`);
-  const field = page.getByLabel("Customer name");
+  await openCustomerDetails(page);
+  const customerForm = page.locator(editForm);
+  const field = customerForm.getByLabel("Customer name");
   await expect(field).toHaveValue("Synthetic editable record");
   await field.fill("Synthetic authorized edit");
-  await page.getByRole("button", { name: "Save customer details" }).click();
+  await customerForm.getByRole("button", { name: "Save customer details" }).click();
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await page.reload();
+  await openCustomerDetails(page);
   await expect(field).toHaveValue("Synthetic authorized edit");
   const locker = await pool.connect();
   const saved = page.waitForResponse((response) => response.request().method() === "POST");
@@ -174,7 +191,7 @@ test("detail HTML and RSC are private and scoped; reassignment rejects a stale r
     await locker.query("begin");
     await locker.query("update enquiries set assigned_user_id = $1 where id = $2", [other.id, visible]);
     await field.fill("Synthetic unauthorized edit");
-    await page.getByRole("button", { name: "Save customer details" }).click();
+    await customerForm.getByRole("button", { name: "Save customer details" }).click();
     await expect.poll(async () => (await pool.query(`select count(*)::int as waiting from pg_stat_activity
       where datname = current_database() and wait_event_type = 'Lock'
       and query like '%enquiry.customer_edited%'`)).rows[0].waiting).toBe(1);
@@ -193,6 +210,8 @@ test("stale customer forms preserve the winning change and unrelated qualificati
   await as(context, assigned.login);
   const second = await context.newPage();
   await Promise.all([page.goto(`${path}/${id}`), second.goto(`${path}/${id}`)]);
+  await openCustomerDetails(page);
+  await openCustomerDetails(second);
   await page.getByLabel("Customer name").fill("Synthetic edit winner");
   await page.getByLabel("Customer-estimated budget (EGP)").fill("2350000.50");
   await page.getByRole("button", { name: "Save customer details" }).click();
@@ -233,6 +252,7 @@ test("loss validates details, reopening is privileged, and attributable history 
   expect((await pool.query("select sales_stage from enquiries where id = $1", [id])).rows).toEqual([{ sales_stage: null }]);
   await page.getByLabel("Reason details").fill("Synthetic loss context");
   await page.getByRole("button", { name: "Save stage" }).click();
+  await openHistory(page);
   await expect(page.getByText("Synthetic loss context", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Lead status")).toHaveCount(0);
   for (const account of [manager, owner]) {
@@ -241,14 +261,17 @@ test("loss validates details, reopening is privileged, and attributable history 
     await page.getByLabel("Lead status").selectOption("qualified");
     await page.getByRole("button", { name: "Save stage" }).click();
     const reopening = `Synthetic reopening by ${account.role}`;
+    await openHistory(page);
     await page.getByLabel("Reopening reason").fill(reopening);
     await page.getByRole("button", { name: "Save stage" }).click();
+    await openHistory(page);
     await expect(page.getByText(reopening, { exact: true })).toBeVisible();
     await expect(page.getByLabel("Lead status")).toHaveValue("qualified");
     if (account === manager) {
       await page.getByLabel("Lead status").selectOption("lost");
       await page.getByLabel("Loss reason").selectOption("price_mismatch");
       await page.getByRole("button", { name: "Save stage" }).click();
+      await openHistory(page);
       await expect(page.getByText("Price mismatch", { exact: true })).toBeVisible();
     }
   }
@@ -339,6 +362,8 @@ test("Table and Kanban share filters and bounded scope on mobile; keyboard stage
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await page.evaluate(() => localStorage.removeItem("trinity-crm-locale"));
   // The inherited test setup sets English on each navigation. Use the in-app selector to verify RTL.
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole("button", { name: "العربية" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 });
@@ -367,6 +392,8 @@ test("legacy closure remains unresolved and accepts no stage action", async ({ p
   const id = await seed("Synthetic legacy unresolved case", null, "closed");
   await as(context, owner.login);
   await page.goto(`${path}/${id}`);
+  const facts = page.locator("details.crm-more-facts:visible");
+  await facts.locator(":scope > summary").click();
   await expect(page.getByText("Review required", { exact: true })).toBeVisible();
   await expect(page.getByText("Closed", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Lead status")).toHaveCount(0);
@@ -404,11 +431,14 @@ test("required audit failure rolls back manual creation, editing and restoration
     await expect(page.getByText("Unable to save. Try again.")).toBeVisible();
     expect((await pool.query("select id from enquiries where name = 'Synthetic rejected manual audit'")).rowCount).toBe(0);
     await page.goto(`${path}/${id}`);
-    await page.getByLabel("Customer name").fill("Synthetic rejected edit audit");
-    await page.getByRole("button", { name: "Save customer details" }).click();
+    await openCustomerDetails(page);
+    const customerForm = page.locator(editForm);
+    await customerForm.getByLabel("Customer name").fill("Synthetic rejected edit audit");
+    await customerForm.getByRole("button", { name: "Save customer details" }).click();
     await expect(page.getByText("Unable to save. Try again.")).toBeVisible();
     expect((await pool.query("select name, crm_version, public_original from enquiries where id = $1", [id])).rows)
       .toEqual([{ name, crm_version: 0, public_original: null }]);
+    await openCustomerDetails(page);
     await pool.query("update enquiries set deleted_at = now() where id = $1", [id]);
     await page.reload();
     await page.getByRole("button", { name: "Restore" }).click();
@@ -444,9 +474,11 @@ test("edited public lead retains its original replay and exact notification requ
   expect(original).toBeDefined();
   await as(context, owner.login);
   await page.goto(`${path}/${original.id}`);
-  await page.getByLabel("Customer name").fill("Synthetic corrected public customer");
-  await page.getByLabel("Customer requirements").fill("Synthetic new operational requirements");
-  await page.getByRole("button", { name: "Save customer details" }).click();
+  await openCustomerDetails(page);
+  const customerForm = page.locator(editForm);
+  await customerForm.getByLabel("Customer name").fill("Synthetic corrected public customer");
+  await customerForm.getByLabel("Customer requirements").fill("Synthetic new operational requirements");
+  await customerForm.getByRole("button", { name: "Save customer details" }).click();
   await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   const replay = await context.request.post("/contact", { headers: await request.allHeaders(), data: request.postDataBuffer()! });
   expect(await replay.text()).toContain('"status":"success"');

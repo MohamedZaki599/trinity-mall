@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { authorizedActor, leadIsVisible, permits, type CrmIdentity } from "@/db/crm-auth";
 import { effectiveStage } from "@/db/pipeline-sql";
-import { isKey, sources, stages, type PipelineStage, type UnitType } from "@/lib/leads/pipeline";
+import { isKey, sources, stages, unitTypes, type PipelineStage, type UnitType } from "@/lib/leads/pipeline";
 import { normalizeEgyptianPhone } from "@/lib/validation/enquiry";
 import { z } from "zod";
 
@@ -20,6 +20,7 @@ export type LeadRow = {
   assignedName: string | null;
   assignedActive: boolean | null;
   nextFollowUpAt: string | null;
+  taskFollowUpAt: string | null;
   legacyFollowUpAt: string | null;
   isOverdue: boolean;
   isDemo: boolean;
@@ -44,6 +45,8 @@ export function pipelineFilters(params: Params, user: CrmIdentity) {
   const canManage = permits(user.role, "assign");
   const status = read("status");
   const source = read("source");
+  const unit = read("unit");
+  const asOf = read("asOf");
   const followUp = read("followUp");
   const assignee = read("assignee");
   const column = read("column");
@@ -52,8 +55,12 @@ export function pipelineFilters(params: Params, user: CrmIdentity) {
     view: read("view") === "kanban" ? "kanban" as const : "table" as const,
     sort: read("sort") === "oldest" ? "oldest" : "",
     status: isKey(stages, status) || status === "review" ? status : "",
-    source: isKey(sources, source) ? source : "",
-    followUp: followUp === "overdue" || followUp === "unassigned" || (canManage && followUp === "inactive") ? followUp : "",
+    source: isKey(sources, source) || source === "unknown" ? source : "",
+    unit: isKey(unitTypes, unit) || unit === "unknown" ? unit : "",
+    reportScope: read("scope") === "report",
+    asOf: read("scope") === "report" && z.iso.datetime().safeParse(asOf).success ? asOf : "",
+    followUp: followUp === "overdue" || followUp === "missing" || followUp === "unassigned"
+      || (canManage && followUp === "inactive") ? followUp : "",
     assignee: canManage && z.uuid().safeParse(assignee).success ? assignee : "",
     archive: canManage && read("archive") === "archived" ? "archived" : "",
     from: date("from"),
@@ -93,6 +100,19 @@ export async function readPipeline(hash: string, filters: PipelineFilters, user:
   const search = "%" + filters.q.replace(/[\\%_]/g, "\\$&") + "%";
   const assigneeFilter = filters.followUp === "unassigned" ? sql`and lead.assigned_user_id is null`
     : filters.followUp === "inactive" ? sql`and usr.active = false` : sql.empty();
+  const noFutureFollowUp = filters.followUp === "missing" ? sql`
+    and ${stage} not in ('lost','won','review')
+    and not exists (
+      select 1 from lead_work work_item join crm_users worker on worker.id = work_item.assignee_id cross join actor
+      where work_item.enquiry_id = lead.id and work_item.kind = 'task'
+        and work_item.state in ('pending','in_progress','scheduled','confirmed')
+        and work_item.starts_at >= ${filters.asOf || new Date().toISOString()}::timestamptz and worker.active
+        ${filters.assignee ? sql`and work_item.assignee_id = ${filters.assignee}::uuid` : sql.empty()}
+        and (actor.role <> 'representative' or work_item.assignee_id = actor.id)
+        and (worker.role <> 'representative' or work_item.assignee_id = lead.assigned_user_id)
+        and not coalesce(lead.work_archived_at >= work_item.activated_at, false)
+        and not coalesce(lead.work_assignment_changed_at >= work_item.responsibility_at, false)
+    ) and (lead.next_follow_up_at is null or lead.next_follow_up_at < ${filters.asOf || new Date().toISOString()}::timestamptz)` : sql.empty();
 
   const [list, assignees, notificationCounts] = await Promise.all([
     getDb().execute<{ leads: LeadRow[]; counts: Record<string, number>; total: number; hasDemo: boolean }>(sql`
@@ -102,7 +122,7 @@ export async function readPipeline(hash: string, filters: PipelineFilters, user:
           lead.category, lead.unit_type as "unitType", lead.source, ${stage} as status,
           case when actor.role <> 'representative' then lead.assigned_to end as "legacyAssignment",
           lead.assigned_user_id as "assignedUserId", usr.display_name as "assignedName", usr.active as "assignedActive",
-          ${followUpAt} as "nextFollowUpAt", lead.next_follow_up_at as "legacyFollowUpAt",
+          ${followUpAt} as "nextFollowUpAt", task.starts_at as "taskFollowUpAt", lead.next_follow_up_at as "legacyFollowUpAt",
           (lead.deleted_at is null and coalesce(task.starts_at < now(),
             lead.next_follow_up_at < now() and ${stage} not in ('lost','won','review'), false)) as "isOverdue",
           lead.is_demo as "isDemo", lead.created_at as "createdAt",
@@ -111,10 +131,18 @@ export async function readPipeline(hash: string, filters: PipelineFilters, user:
         ${nextTask}
         where ${leadIsVisible(sql`lead.assigned_user_id`)}
           and lead.deleted_at is ${archived ? sql`not null` : sql`null`}
+          ${filters.reportScope ? sql`and not lead.is_demo` : sql.empty()}
+          ${filters.reportScope && filters.asOf ? sql`and lead.created_at <= ${filters.asOf}::timestamptz` : sql.empty()}
           ${filters.status ? sql`and ${stage} = ${filters.status}` : sql.empty()}
-          ${filters.source ? sql`and lead.source = ${filters.source}` : sql.empty()}
+          ${filters.source ? filters.source === "unknown"
+            ? sql`and (lead.source is null or lead.source not in (${sql.join(Object.keys(sources).map((key) => sql`${key}`), sql`,`)}))`
+            : sql`and lead.source = ${filters.source}` : sql.empty()}
+          ${filters.unit ? filters.unit === "unknown"
+            ? sql`and (lead.unit_type is null or lead.unit_type not in (${sql.join(Object.keys(unitTypes).map((key) => sql`${key}`), sql`,`)}))`
+            : sql`and lead.unit_type = ${filters.unit}` : sql.empty()}
           ${filters.assignee ? sql`and actor.role <> 'representative' and lead.assigned_user_id = ${filters.assignee}::uuid` : sql.empty()}
           ${assigneeFilter}
+          ${noFutureFollowUp}
           ${filters.followUp === "overdue" ? sql`and coalesce(task.starts_at < now(),
             lead.next_follow_up_at < now() and ${stage} not in ('lost','won','review'), false)` : sql.empty()}
           ${filters.from ? sql`and lead.created_at >= (${filters.from}::date::timestamp at time zone 'Africa/Cairo')` : sql.empty()}
@@ -179,7 +207,7 @@ export async function readLeadDetail(hash: string, id: string, page: number) {
       ${effectiveStage(sql`lead.sales_stage`, sql`lead.status`)} as status, lead.status as "legacyStatus",
       lead.assigned_user_id as "assignedUserId", usr.display_name as "assignedName", usr.active as "assignedActive",
       case when lead.viewer_role <> 'representative' then lead.assigned_to end as "legacyAssignment",
-      ${followUpAt}::text as "nextFollowUpAt", lead.next_follow_up_at::text as "legacyFollowUpAt",
+      ${followUpAt}::text as "nextFollowUpAt", task.starts_at::text as "taskFollowUpAt", lead.next_follow_up_at::text as "legacyFollowUpAt",
       (lead.deleted_at is null and coalesce(task.starts_at < now(), lead.next_follow_up_at < now()
         and ${effectiveStage(sql`lead.sales_stage`, sql`lead.status`)} not in ('lost','won','review'), false)) as "isOverdue",
       lead.is_demo as "isDemo", lead.created_at::text as "createdAt", lead.crm_updated_at::text as "updatedAt",

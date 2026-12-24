@@ -25,17 +25,18 @@ export default async function WorkPage({ params, searchParams }: PageProps<"/adm
   const today = formatCairoDate(new Date());
   const calendar = view === "calendar" || view === "team-calendar";
   const period = get("period") === "day" || get("period") === "month" ? get("period") as "day" | "month" : "week";
+  const rollingSeven = get("rolling") === "1";
   const validDay = (value: string) => /^(20\d\d|2100)-\d{2}-\d{2}$/.test(value) && cairoDayStart(value);
   const date = validDay(get("date")) ? get("date") : today;
   const monday = addCalendarDays(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
-  const first = period === "day" ? date : period === "week" ? monday : `${date.slice(0, 7)}-01`;
+  const first = rollingSeven || period === "day" ? date : period === "week" ? monday : `${date.slice(0, 7)}-01`;
   const shiftMonth = (offset: number) => {
     const value = new Date(`${first}T00:00:00Z`);
     value.setUTCMonth(value.getUTCMonth() + offset);
     return value.toISOString().slice(0, 10);
   };
   const previous = period === "month" ? shiftMonth(-1) : addCalendarDays(first, period === "day" ? -1 : -7);
-  const end = period === "month" ? shiftMonth(1) : addCalendarDays(first, period === "day" ? 1 : 7);
+  const end = period === "month" ? shiftMonth(1) : addCalendarDays(first, period === "day" || rollingSeven ? (rollingSeven ? 7 : 1) : 7);
   const dayFilter = get("due");
   const from = calendar ? first : dayFilter === "today" ? today : validDay(get("date")) ? date : undefined;
   const to = calendar ? end : from ? addCalendarDays(from, 1) : undefined;
@@ -43,6 +44,11 @@ export default async function WorkPage({ params, searchParams }: PageProps<"/adm
   const priority = get("priority");
   const type = get("type");
   const eventType = get("kind");
+  const leadSource = get("source");
+  const leadUnit = get("unit");
+  const leadStage = get("stage");
+  const reportScope = get("scope") === "report";
+  const asOf = reportScope && z.iso.datetime().safeParse(get("asOf")).success ? get("asOf") : "";
   const staffFilter = z.uuid().safeParse(get("staff"));
   const reminderFilter = get("reminder");
   const filters = {
@@ -58,6 +64,9 @@ export default async function WorkPage({ params, searchParams }: PageProps<"/adm
         ? eventType === "task" || eventType === "viewing" ? eventType : undefined
         : view === "team-tasks" && filters.queue ? undefined : "task", state: filters.state,
       priority: filters.priority, type: filters.type, staff: filters.staff,
+      source: leadSource, unit: leadUnit, stage: leadStage,
+      reportScope,
+      moment: asOf,
       from: from ? cairoDayStart(from)?.toISOString() : undefined,
       to: to ? cairoDayStart(to)?.toISOString() : undefined,
       inactive: team && filters.queue === "inactive", review: team && filters.queue === "review",

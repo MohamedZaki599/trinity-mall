@@ -122,7 +122,10 @@ async function save(form: ReturnType<Page["locator"]>, name: string, result = "S
 
 async function action(page: Page, id: string, event: string) {
   const row = page.locator(`#work-${id}:visible`);
-  await row.getByText("Actions", { exact: true }).click();
+  const menu = row.locator("details.crm-work-actions");
+  if (!(await menu.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await menu.locator(":scope > summary").click();
+  }
   const panel = row.locator("details").filter({ has: page.getByText(event, { exact: true }) }).last();
   await panel.locator(":scope > summary").click();
   return panel.locator("form");
@@ -153,6 +156,8 @@ async function expectWorkProjection(page: Page, id: string, leadId: string, titl
 
 async function switchToMobileArabic(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole("button", { name: "العربية", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -255,6 +260,7 @@ test("tasks use independent priorities, derived follow-up and attributed lifecyc
   await page.goto(`/admin/leads/${id}`);
   const cancel = await action(page, target, "Cancel");
   await cancel.getByLabel("Reason").fill("Task replaced");
+  page.once("dialog", (dialog) => dialog.accept());
   await cancel.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.locator(`#work-${target}:visible`)).toContainText("Cancelled");
 });
@@ -309,6 +315,7 @@ test("overlap is advisory, rescheduling preserves intervals, and cancellation re
   const cancel = await action(page, first, "Cancel");
   await expect(cancel.getByLabel("Reason")).toHaveAttribute("required", "");
   await cancel.getByLabel("Reason").fill("Customer cancelled");
+  page.once("dialog", (dialog) => dialog.accept());
   await cancel.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.locator(`#work-${first}:visible`)).toContainText("Cancelled");
 });
@@ -503,6 +510,7 @@ test("task completion, reschedule and cancellation resolve stale work revisions"
       await firstForm.getByLabel("Viewing start (Cairo)").fill("2030-02-12T10:00");
       await firstForm.getByLabel("Viewing end (Cairo)").fill("2030-02-12T11:00");
       await secondForm.getByLabel("Reason").fill("Requested cancellation");
+      tab.once("dialog", (dialog) => dialog.accept());
     }
     await concurrentWrites(id, "crm_change_work", [
       () => firstForm.getByRole("button", { name: first, exact: true }).click(),
@@ -583,6 +591,7 @@ test("operational query bounds and mobile calendar are observable with synthetic
   const sizes = await Promise.all(chunks.values());
   console.log(`Operational probe JavaScript: ${sizes.length} distinct chunks, ${sizes.reduce((sum, value) => sum + value, 0)} decoded bytes`);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("button", { name: "العربية", exact: true }).click();
   expect(await page.locator("html").getAttribute("dir")).toBe("rtl");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

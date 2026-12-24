@@ -72,3 +72,22 @@ export function reportQuery(filters: ReportFilters) {
   }
   return query;
 }
+
+/** Build lead-list links with the same dimensions that shaped a dashboard lead KPI. */
+export function leadDrilldownQuery(filters: ReportFilters, overrides: Record<string, string> = {}, period = false) {
+  const query = new URLSearchParams({ scope: "report" });
+  query.set("asOf", filters.now);
+  if (period) {
+    query.set("from", filters.from);
+    query.set("to", filters.to);
+  }
+  if (filters.staff) query.set("assignee", filters.staff);
+  if (filters.source) query.set("source", filters.source);
+  if (filters.unit) query.set("unit", filters.unit);
+  if (filters.stage) query.set("status", filters.stage);
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value) query.set(key, value);
+    else query.delete(key);
+  }
+  return query;
+}

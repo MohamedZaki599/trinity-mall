@@ -27,11 +27,19 @@ html[dir="ltr"] .hero-content{inset-inline-start:0}
   border: 1px solid var(--line);
 }
 .lead-table-wrap { overflow-x: auto; }
+.lead-contact-actions { display: flex; flex-wrap: wrap; gap: .35rem; margin-block-end: .5rem; }
+.lead-contact-actions a { display: inline-flex; min-height: 2.75rem; align-items: center; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: .3rem; color: var(--gold-light); }
+.lead-contact-actions a:focus-visible, .crm-nav-toggle:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+.crm-kpi-definition { display: block; color: var(--muted); font-size: .78rem; }
+.crm-error-state { max-width: 42rem; margin: 3rem auto; padding: 1.25rem; border: 1px solid var(--line); background: var(--surface); }
+.crm-error-state h1 { margin-block-start: 0; }
+.crm-error-state p { color: var(--muted); line-height: 1.7; }
+.crm-error-state > * + * { margin-inline-end: .75rem; }
 
 @media (max-width: 760px) {
   .crm-nav { grid-template-columns: 1fr; align-items: start; }
   .crm-nav-links { justify-content: flex-start; }
-  .lead-table-wrap { overflow: visible; border: 0; background: transparent; }
+  .lead-table-wrap { overflow: visible; margin-inline: 0; border: 0; background: transparent; }
   .lead-table-wrap table { min-width: 0; display: block; }
   .lead-table-wrap thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   .lead-table-wrap tbody { display: grid; gap: .75rem; }
@@ -386,6 +394,7 @@ html[dir="ltr"] .crm-operations, html[dir="ltr"] .crm-history { grid-column: 1; 
     justify-content: stretch;
     gap: .25rem;
   }
+  .crm-nav-links[data-collapsed="true"] { display: none !important; }
   .crm-nav-links.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .crm-nav-links > a, .crm-nav-links > button, .crm-nav-links > form button {
     min-width: 0;

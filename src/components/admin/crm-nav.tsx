@@ -5,7 +5,7 @@ import type { CrmIdentity } from "@/db/crm-auth";
 import type { CrmRole } from "@/db/schema";
 import { useLanguage } from "@/components/language-provider";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const roleNames: Record<CrmRole, [string, string]> = {
   owner: ["مالك النظام", "System owner"],
@@ -17,15 +17,27 @@ export function CrmNav({ user, showStaff }: { user: CrmIdentity; showStaff: bool
   const { tr, locale, setLocale } = useLanguage();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
   const current = (href: string) => pathname === href || (href !== "/admin/dashboard" && pathname.startsWith(`${href}/`));
   const link = (href: string, ar: string, en: string) => <a className="text-cta" href={href}
     aria-current={current(href) ? "page" : undefined} onClick={() => setMobileOpen(false)}>{tr(ar, en)}</a>;
   return (
     <nav className="lead-toolbar crm-nav" aria-label={tr("التنقل في إدارة العملاء", "CRM navigation")}>
       <p className="crm-nav-identity"><bdi>{user.name}</bdi><span>{tr(...roleNames[user.role])}</span></p>
-      <button type="button" className="crm-nav-toggle" aria-expanded={mobileOpen} aria-controls="crm-primary-links"
+      <button ref={toggleRef} type="button" className="crm-nav-toggle" aria-expanded={mobileOpen} aria-controls="crm-primary-links"
         onClick={() => setMobileOpen((open) => !open)}>{mobileOpen ? tr("إغلاق القائمة", "Close menu") : tr("القائمة", "Menu")}</button>
-      <div id="crm-primary-links" className={`lead-toolbar-actions crm-nav-links${mobileOpen ? " is-open" : ""}`}>
+      <div id="crm-primary-links" data-collapsed={!mobileOpen ? "true" : undefined} className={`lead-toolbar-actions crm-nav-links${mobileOpen ? " is-open" : ""}`}>
         {link("/admin/dashboard", "لوحة التحكم", "Dashboard")}
         {link("/admin/leads", "الاستفسارات", "Enquiries")}
         {link("/admin/work/tasks", "مهامي", "My Tasks")}

@@ -297,6 +297,11 @@ test("owner staff lifecycle revokes sessions and preserves attributed history", 
     await context.addCookies([cookie]);
     expect((await context.request.get(exportPath)).status()).toBe(401);
   }
+  async function openStaffActions() {
+    if (!(await actions.evaluate((element) => (element as HTMLDetailsElement).open))) {
+      await actions.locator(":scope > summary").click();
+    }
+  }
 
   let subjectCookie = await fixtureCookie(pool, loginName);
   await editAsOwner();
@@ -334,7 +339,9 @@ test("owner staff lifecycle revokes sessions and preserves attributed history", 
   subjectCookie = await fixtureCookie(pool, loginName);
 
   await editAsOwner();
+  page.once("dialog", (dialog) => dialog.accept());
   await actions.getByRole("button", { name: "Deactivate account" }).click();
+  await openStaffActions();
   await expect(actions.getByRole("status")).toHaveText("Saved.");
   await expectRevoked(subjectCookie);
   await login(page, loginName, alternate);
@@ -342,6 +349,7 @@ test("owner staff lifecycle revokes sessions and preserves attributed history", 
 
   await editAsOwner();
   await actions.getByRole("button", { name: "Reactivate account" }).click();
+  await openStaffActions();
   await expect(actions.getByRole("status")).toHaveText("Saved.");
   await login(page, loginName, alternate);
   // Newly created, unenrolled managers use the approved password-only policy.
@@ -362,10 +370,17 @@ test("the last active owner cannot be deactivated or demoted", async ({ page }) 
   await ownerPage(page);
   const card = page.locator("details").filter({ hasText: owner.name });
   await card.locator("summary").click();
+  page.once("dialog", (dialog) => dialog.accept());
   await card.getByRole("button", { name: "Deactivate account" }).click();
+  if (!(await card.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await card.locator(":scope > summary").click();
+  }
   await expect(card.getByRole("alert")).toContainText("At least one active owner");
   await card.getByLabel("Role").selectOption("manager");
   await card.getByRole("button", { name: "Save role" }).click();
+  if (!(await card.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await card.locator(":scope > summary").click();
+  }
   await expect(card.getByRole("alert").filter({ hasText: "At least one active owner" })).toHaveCount(2);
   expect((await pool.query("select role, active from crm_users where login = $1", [owner.login])).rows)
     .toEqual([{ role: "owner", active: true }]);
