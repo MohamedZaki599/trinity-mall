@@ -1,4 +1,4 @@
-reports/
+/reports/
 .claude/
 .vscode/
 .phase1b-npm-cache/
