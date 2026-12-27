@@ -1,8 +1,8 @@
 {
   "crons": [
     {
-      "path": "/api/cron/retention",
-      "schedule": "0 3 * * *"
+      "path": "/api/cron/lead-notifications",
+      "schedule": "5 3 * * *"
     }
   ]
 }

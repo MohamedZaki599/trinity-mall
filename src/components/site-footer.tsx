@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FaEnvelope, FaFacebookF, FaGlobe, FaMapMarkerAlt, FaPhone, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
-import { unverifiedContact } from "@/content/project";
+import { publishedLocation, unverifiedContact } from "@/content/project";
 
 const WHATSAPP_URL =
   `https://wa.me/${unverifiedContact.whatsappPhone}?text=` +
@@ -23,12 +23,14 @@ export function SiteFooter() {
               alt="Trinity Mall"
               width={160}
               height={52}
+              sizes="90px"
+              loading="lazy"
               style={{ width: "auto", height: "48px" }}
             />
           </Link>
           <p className="footer-desc">
             {tr(
-              "وحدات تجارية وإدارية في قلب أسيوط الجديدة أمام إدارة المرور مباشرة — تسليم فوري، مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض.",
+              "وحدات تجارية وإدارية في قلب أسيوط الجديدة أمام إدارة المرور مباشرة — استلام فوري: توقّع وابدأ تجهيز محلك فوراً، مقدم 50٪ والباقي على سنتين.",
               "Commercial and administrative spaces in New Assiut City, opposite the Traffic Department.",
             )}
           </p>
@@ -76,13 +78,11 @@ export function SiteFooter() {
 
         <div className="footer-map-wrap">
           <div className="footer-map-frame">
-            <iframe
-              src={unverifiedContact.googleMapsEmbedUrl}
-              title={tr("موقع Trinity Mall على خرائط جوجل", "Trinity Mall location on Google Maps")}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-            />
+            <div className="map-preview">
+              <FaMapMarkerAlt size={26} aria-hidden="true" />
+              <strong>Trinity Mall</strong>
+              <span>{publishedLocation}</span>
+            </div>
           </div>
           <a
             className="footer-map-link"

@@ -1,8 +1,7 @@
-import { getIronSession, nextProxyCookies } from "iron-session";
 import { NextResponse, type NextRequest } from "next/server";
 import { units } from "@/content/project";
-import { SESSION_COOKIE, type AdminSession } from "@/lib/auth/types";
-import { env } from "@/lib/env";
+import { SESSION_COOKIE } from "@/lib/auth/types";
+import { createHash } from "node:crypto";
 
 const unitSlugs = new Set(units.map((unit) => unit.slug));
 
@@ -34,9 +33,25 @@ small{display:block;color:#7c8492;margin-top:28px}
 </body>
 </html>`;
 
-// Optimistic checks only. Every admin page and action re-checks the session.
+function detailUnavailable(status: 404 | 503) {
+  return new NextResponse(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex"><title>Trinity Mall CRM</title>
+    <main><h1>الاستفسار غير متاح <span lang="en">Enquiry unavailable</span></h1>
+    <a href="/admin/leads">العودة إلى الاستفسارات <span lang="en">Back to enquiries</span></a></main></html>`, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "Referrer-Policy": "no-referrer",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
+}
+
+// Pages and actions still independently check the session and object scope.
 export async function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/units/")) {
     const slug = pathname.slice("/units/".length);
@@ -51,16 +66,27 @@ export async function proxy(request: NextRequest) {
 
   if (pathname.startsWith("/admin/login")) return NextResponse.next();
 
-  const response = NextResponse.next();
-  const session = await getIronSession<AdminSession>(nextProxyCookies(request, response), {
-    password: env().SESSION_SECRET,
-    cookieName: SESSION_COOKIE,
-  });
-
-  if (session.admin) return response;
+  if (request.method !== "GET" && request.method !== "HEAD") return NextResponse.next();
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  if (token) {
+    const detail = /^\/admin\/leads\/([^/]+)\/?$/.exec(pathname)?.[1];
+    if (detail && detail !== "new") {
+      // Emit an actual denial before Cache Components can stream any page shell.
+      const { z } = await import("zod");
+      if (!z.uuid().safeParse(detail).success || !/^[\w-]{43}$/.test(token)) return detailUnavailable(404);
+      try {
+        const { canReadLeadDetail } = await import("@/db/crm-auth");
+        const hash = createHash("sha256").update(token).digest("hex");
+        if (!await canReadLeadDetail(hash, detail)) return detailUnavailable(404);
+      } catch {
+        return detailUnavailable(503);
+      }
+    }
+    return NextResponse.next();
+  }
 
   const loginUrl = new URL("/admin/login", request.url);
-  loginUrl.searchParams.set("next", `${pathname}${search}`);
+  loginUrl.searchParams.set("next", ["/admin/staff", "/admin/dashboard", "/admin/reports", "/admin/targets"].includes(pathname) ? pathname : "/admin/leads");
   return NextResponse.redirect(loginUrl);
 }
 

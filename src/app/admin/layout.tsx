@@ -1,16 +1,15 @@
-import type { Metadata } from "next";
-import { connection } from "next/server";
+import "../globals.css";
+import "../production.css";
+import "../overrides.css";
+import { LanguageProvider } from "@/components/language-provider";
 
-// Admin routes must block on the session so redirects carry a real status code.
-export const instant = false;
+export const metadata = { title: "Trinity Mall CRM", robots: { index: false, follow: false } };
 
-export const metadata: Metadata = {
-  title: "Lead desk",
-  robots: { index: false, follow: false },
-};
-
-// Admin pages depend on the session, and redirects need a real status code.
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  await connection();
-  return children;
+// A separate root forces a document navigation across the public/CRM boundary.
+// Third-party public scripts cannot survive in the CRM document.
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="ar" dir="rtl" suppressHydrationWarning><body>
+    <a className="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+    <LanguageProvider>{children}</LanguageProvider>
+  </body></html>;
 }

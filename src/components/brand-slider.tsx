@@ -28,7 +28,8 @@ export function BrandSlider() {
             src="/brand/slider-01.jpg"
             alt="Trinity Mall"
             fill
-            sizes="(max-width: 900px) 100vw, 1380px"
+            loading="lazy"
+            sizes="(max-width: 600px) calc(100vw - 28px), (max-width: 1444px) calc(100vw - 64px), 1380px"
             style={{ objectFit: "cover" }}
           />
           <div className="brand-slider-shade" />
@@ -45,8 +46,8 @@ export function BrandSlider() {
           </p>
           <p className="brand-slider-offer">
             {tr(
-              "مقدم 50٪ والباقي على سنتين، والسعر عند المعاينة والتفاوض",
-              "50% down payment, balance over two years, price on enquiry at viewing",
+              "مقدم 50٪ والباقي على سنتين — استلام فوري: توقّع وابدأ تجهيز محلك فوراً",
+              "50% down payment, balance over two years — immediate handover: sign and start fitting out right away",
             )}
           </p>
           <div className="brand-slider-actions">

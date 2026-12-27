@@ -12,7 +12,8 @@ const WHATSAPP_URL =
   encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية");
 
 export function SiteHeader() {
-  const { tr } = useLanguage();
+  const { locale, setLocale, tr } = useLanguage();
+  const alternateLocale = locale === "ar" ? "en" : "ar";
 
   return (
     <header className="site-header site-header-sticky">
@@ -23,7 +24,7 @@ export function SiteHeader() {
             alt="Trinity Mall"
             width={156}
             height={50}
-            priority
+            sizes="(max-width: 600px) 74px, 81px"
             style={{ width: "auto", height: "44px" }}
           />
         </Link>
@@ -75,6 +76,14 @@ export function SiteHeader() {
             <span dir="ltr">{unverifiedContact.primaryPhone}</span>
           </a>
           <MobileNav />
+          <button
+            className="text-cta"
+            type="button"
+            lang={alternateLocale}
+            onClick={() => setLocale(alternateLocale)}
+          >
+            {tr("English", "العربية")}
+          </button>
           <Link className="button button-gold" href="/contact">
             {tr("ابدأ استفسارك", "Start enquiry")}
           </Link>

@@ -1,8 +1,14 @@
 import { existsSync } from "node:fs";
 import { loadEnvFile } from "node:process";
 import { defineConfig } from "drizzle-kit";
+import { assertLeadTestEnvironment, isLeadTestMode, leadTestDatabase } from "./src/lib/lead-test-config.mjs";
 
-if (existsSync(".env.local")) loadEnvFile(".env.local");
+if (!isLeadTestMode() && existsSync(".env.local")) {
+  loadEnvFile(".env.local");
+}
+
+const integrationTest = isLeadTestMode();
+if (integrationTest) assertLeadTestEnvironment();
 
 // `generate` works offline; `migrate` needs a real URL and will fail to connect otherwise.
 const url =
@@ -14,7 +20,7 @@ export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./drizzle",
   dialect: "postgresql",
-  dbCredentials: { url },
+  dbCredentials: integrationTest ? { ...leadTestDatabase } : { url },
   strict: true,
   verbose: true,
 });
