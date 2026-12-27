@@ -6,6 +6,7 @@ import {
   assertLeadTestEnvironment,
   isLeadTestMode,
   leadTestAdminPassword,
+  leadTestCronSecret,
   leadTestEnvironment,
 } from "../src/lib/lead-test-config.mjs";
 
@@ -95,11 +96,20 @@ for (const [field, value] of Object.entries({
   });
 }
 
-test("rejects ambient routing overrides and retention credentials", () => {
-  for (const field of ["PGHOST", "PGPORT", "PGOPTIONS", "PGSSLMODE", "RESEND_BASE_URL", "HTTP_PROXY", "CRON_SECRET"]) {
+test("rejects ambient routing overrides", () => {
+  for (const field of ["PGHOST", "PGPORT", "PGOPTIONS", "PGSSLMODE", "RESEND_BASE_URL", "HTTP_PROXY"]) {
     assert.throws(() => assertLeadTestEnvironment({ ...leadTestEnvironment, [field]: "unapproved-fixture" }),
       { message: `Unexpected lead test setting: ${field}` });
   }
+});
+
+test("allows only the approved synthetic Vercel cron secret in test mode", () => {
+  assert.doesNotThrow(() => assertLeadTestEnvironment({
+    ...leadTestEnvironment, CRON_SECRET: leadTestCronSecret,
+  }));
+  assert.throws(() => assertLeadTestEnvironment({
+    ...leadTestEnvironment, CRON_SECRET: "unapproved-fixture",
+  }), { message: "Unsafe lead test setting: CRON_SECRET" });
 });
 
 test("notification test variants allow only the synthetic scheduler token or an absent provider key", () => {
@@ -137,7 +147,7 @@ test("standalone Playwright config refuses an external app origin", () => {
   assert.match(result.stderr, /Unsafe lead test setting: PLAYWRIGHT_TEST_BASE_URL/);
 });
 
-test("app accepts the fake provider and refuses retention in test mode", () => {
+test("app accepts approved test configuration and rejects unapproved cron credentials", () => {
   const args = ["--conditions=react-server", "--input-type=module", "-e", `
     import assert from 'node:assert/strict';
     import { env } from './src/lib/env.ts';
@@ -153,7 +163,7 @@ test("app accepts the fake provider and refuses retention in test mode", () => {
     encoding: "utf8",
   });
   assert.equal(rejected.status, 1);
-  assert.match(rejected.stderr, /Unexpected lead test setting: CRON_SECRET/);
+  assert.match(rejected.stderr, /Unsafe lead test setting: CRON_SECRET/);
 });
 
 test("Drizzle test config accepts explicit loopback fields and rejects non-disposable settings", () => {

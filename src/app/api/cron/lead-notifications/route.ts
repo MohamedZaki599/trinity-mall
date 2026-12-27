@@ -4,16 +4,25 @@ import { processLeadNotifications } from "@/lib/lead-notification-processor";
 export const maxDuration = 30;
 
 const headers = { "cache-control": "private, no-store" };
+const secretPattern = /^[a-zA-Z0-9_-]{32,256}$/;
 
 function digest(value: string) {
   return createHash("sha256").update(value).digest();
 }
 
 export async function GET(request: Request) {
-  const secret = process.env.LEAD_NOTIFICATION_CRON_SECRET;
-  if (!secret || !/^[a-zA-Z0-9_-]{32,256}$/.test(secret)) return new Response(null, { status: 503, headers });
+  const secrets = [process.env.CRON_SECRET, process.env.LEAD_NOTIFICATION_CRON_SECRET]
+    .filter((secret): secret is string => secret !== undefined);
+  if (!secrets.length || secrets.some((secret) => !secretPattern.test(secret))) {
+    return new Response(null, { status: 503, headers });
+  }
   const authorization = request.headers.get("authorization") ?? "";
-  if (!timingSafeEqual(digest(authorization), digest(`Bearer ${secret}`))) {
+  const authorizationDigest = digest(authorization);
+  let authorized = false;
+  for (const secret of secrets) {
+    authorized = timingSafeEqual(authorizationDigest, digest(`Bearer ${secret}`)) || authorized;
+  }
+  if (!authorized) {
     return new Response(null, { status: 401, headers });
   }
   try {

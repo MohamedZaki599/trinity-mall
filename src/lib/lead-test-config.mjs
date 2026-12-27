@@ -13,6 +13,7 @@ export const leadTestAppUrl = `http://${leadTestDatabase.host}:${leadTestAppPort
 export const leadTestMailUrl = `http://${leadTestDatabase.host}:${leadTestMailPort}`;
 export const leadTestAdminPassword = "Trinity-Test-Only-741!";
 export const leadTestNotificationSecret = "trinity-lead-test-only-scheduler-secret";
+export const leadTestCronSecret = "trinity-lead-test-only-vercel-cron-secret";
 
 const { host, port, user, password, database } = leadTestDatabase;
 const databaseUrl = `postgresql://${user}:${password}@${host}:${port}/${database}`;
@@ -73,6 +74,9 @@ export function assertLeadTestEnvironment(environment = process.env) {
     && environment.LEAD_NOTIFICATION_CRON_SECRET !== leadTestNotificationSecret) {
     throw new Error("Unsafe lead test setting: LEAD_NOTIFICATION_CRON_SECRET");
   }
+  if (environment.CRON_SECRET !== undefined && environment.CRON_SECRET !== leadTestCronSecret) {
+    throw new Error("Unsafe lead test setting: CRON_SECRET");
+  }
   if (environment.LEAD_NOTIFICATION_TEST_WITHOUT_PROVIDER !== undefined
     && (environment.LEAD_NOTIFICATION_TEST_WITHOUT_PROVIDER !== "1" || environment.RESEND_API_KEY !== undefined)) {
     throw new Error("Unsafe lead test setting: LEAD_NOTIFICATION_TEST_WITHOUT_PROVIDER");
@@ -80,7 +84,7 @@ export function assertLeadTestEnvironment(environment = process.env) {
 
   for (const field of Object.keys(environment)) {
     const key = field.toUpperCase();
-    if (key.startsWith("PG") || /^(CRON_SECRET|RESEND_BASE_URL|HTTPS?_PROXY|ALL_PROXY|NODE_USE_ENV_PROXY)$/.test(key)) {
+    if (key.startsWith("PG") || /^(RESEND_BASE_URL|HTTPS?_PROXY|ALL_PROXY|NODE_USE_ENV_PROXY)$/.test(key)) {
       throw new Error(`Unexpected lead test setting: ${key}`);
     }
   }

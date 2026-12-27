@@ -1,17 +1,22 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
-import { leadTestAppUrl, leadTestNotificationSecret } from "../src/lib/lead-test-config.mjs";
+import {
+  leadTestAppUrl,
+  leadTestCronSecret,
+  leadTestNotificationSecret,
+} from "../src/lib/lead-test-config.mjs";
 
 const route = `${leadTestAppUrl}/api/cron/lead-notifications`;
-const authorization = `Bearer ${leadTestNotificationSecret}`;
+const dedicatedAuthorization = `Bearer ${leadTestNotificationSecret}`;
+const cronAuthorization = `Bearer ${leadTestCronSecret}`;
 
-function invoke(headers = { authorization }) {
+function invoke(headers = { authorization: dedicatedAuthorization }) {
   return fetch(route, { headers, redirect: "error", signal: AbortSignal.timeout(30_000) });
 }
 
-async function processed(expected = 1) {
-  const response = await invoke();
+async function processed(expected = 1, authorization = dedicatedAuthorization) {
+  const response = await invoke({ authorization });
   assert.equal(response.status, 200);
   assert.match(response.headers.get("cache-control") ?? "", /no-store/);
   assert.deepEqual(await response.json(), { processed: expected });
@@ -77,7 +82,7 @@ export async function runNotificationChecks(db, mail, app) {
     await db.query("update lead_notifications set lease_until = now() - interval '1 second' where enquiry_id = $1", [id]);
   }
 
-  await check("authorized invocation records acceptance and preserves email rendering and public response privacy", async () => {
+  await check("dedicated scheduler secret authorizes processing and preserves email rendering and public response privacy", async () => {
     const id = await seed(undefined, "Synthetic\r\nBcc: blocked");
     await processed();
     const row = await event(id);
@@ -95,6 +100,22 @@ export async function runNotificationChecks(db, mail, app) {
     assert.ok(body.html.includes(">ar<"));
   });
 
+  await check("Vercel CRON_SECRET authorizes notification processing", async () => {
+    const id = await seed();
+    await app.stopApp();
+    await app.startApp({ scheduler: "cron" });
+    for (const headers of [{}, { authorization: "Bearer incorrect" }]) {
+      const response = await invoke(headers);
+      assert.equal(response.status, 401);
+      assert.equal((await event(id)).status, "pending");
+    }
+    assert.equal(mail.attempts(id).length, 0);
+    await processed(1, cronAuthorization);
+    assert.equal((await event(id)).status, "sent");
+    await app.stopApp();
+    await app.startApp();
+  });
+
   await check("missing or incorrect authorization and HEAD cannot claim work", async () => {
     const id = await seed();
     for (const headers of [{}, { authorization: "Bearer incorrect" }]) {
@@ -103,7 +124,11 @@ export async function runNotificationChecks(db, mail, app) {
       assert.match(response.headers.get("cache-control") ?? "", /no-store/);
       assert.equal(await response.text(), "");
     }
-    const head = await fetch(route, { method: "HEAD", headers: { authorization }, redirect: "error" });
+    const head = await fetch(route, {
+      method: "HEAD",
+      headers: { authorization: dedicatedAuthorization },
+      redirect: "error",
+    });
     assert.equal(head.status, 405);
     assert.equal((await event(id)).status, "pending");
     assert.equal(mail.attempts(id).length, 0);

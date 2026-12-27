@@ -30,6 +30,7 @@ import {
   assertLeadTestEnvironment,
   leadTestAppPort,
   leadTestAppUrl,
+  leadTestCronSecret,
   leadTestDatabase,
   leadTestEnvironment,
   leadTestMailPort,
@@ -380,9 +381,13 @@ async function main() {
       appProcess.kill();
       await exited;
     };
-    const startApp = async ({ scheduler = true, provider = true } = {}) => {
+    const startApp = async ({ scheduler = "dedicated", provider = true } = {}) => {
       const appEnv = { ...env };
-      if (!compatibilitySource && scheduler) appEnv.LEAD_NOTIFICATION_CRON_SECRET = leadTestNotificationSecret;
+      if (!compatibilitySource && scheduler === "dedicated") {
+        appEnv.LEAD_NOTIFICATION_CRON_SECRET = leadTestNotificationSecret;
+      } else if (!compatibilitySource && scheduler === "cron") {
+        appEnv.CRON_SECRET = leadTestCronSecret;
+      }
       if (!provider) {
         delete appEnv.RESEND_API_KEY;
         appEnv.LEAD_NOTIFICATION_TEST_WITHOUT_PROVIDER = "1";

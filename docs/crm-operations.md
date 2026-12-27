@@ -14,7 +14,7 @@ Production actions require separate release authorization. Never paste credentia
 | LEAD_NOTIFICATION_TO | Runtime: approved single email recipient. Use an approved sink in rehearsal. |
 | LEAD_NOTIFICATION_FROM | Runtime: verified sender identity without CR/LF. |
 | LEAD_NOTIFICATION_CRON_SECRET | Runtime and scheduler: independent random bearer token, 32–256 letters/digits/underscore/hyphen. |
-| CRON_SECRET | Retention scheduler only: at least 16 random characters. Confirm policy before enabling retention. |
+| CRON_SECRET | Vercel Cron bearer token. Lead notifications require 32–256 letters/digits/underscore/hyphen; retention accepts at least 16 characters. Keep retention unscheduled until its policy is approved. |
 | NEXT_PUBLIC_SITE_URL | Build/runtime: canonical HTTPS origin, no trailing slash. Preview uses its isolated origin. |
 | NODE_ENV | Production builds use production, enabling Secure cookies. |
 | SEED_DEMO_DATA | false; do not run demo seeding against production. |
@@ -50,13 +50,13 @@ Back up the MFA encryption key separately from the database; encrypted secrets a
 6. Use an approved preview-only mail sink and scoped provider configuration; never use production recipients. Verify synthetic public intake persists exactly one lead/audit/outbox event on repeated submissions. Rehearse authenticated processing, lease recovery, bounded retries and uncertain provider results. The loopback harness cannot be pointed at hosted Neon: use an independently approved staging test script/manual acceptance with fixed staging identifiers.
 7. Verify forwarding-header sanitation, HTTPS, secret/environment scopes, no-cache headers, dynamic route behavior, runtime duration, logs without sensitive data and public-site compatibility. Rehearse rollback and scheduler disablement. Delete only the authorized disposable staging resources after evidence is preserved.
 
-## Notification scheduling proposal (disabled)
+## Notification scheduling
 
-Current vercel.json contains only daily retention at 03:00 UTC. It is configuration intent, not proof of live ownership or plan. Do not deploy it without checking whether it activates retention. The notification processor requires its own bearer token, accepts GET and returns 405 for HEAD. It processes at most four items per invocation, starts work within a 20-second budget, and declares a 30-second route duration.
+vercel.json schedules `GET /api/cron/lead-notifications` daily at 03:05 UTC and does not schedule retention. Vercel Cron supplies `Authorization: Bearer <CRON_SECRET>`; the processor also accepts the dedicated `LEAD_NOTIFICATION_CRON_SECRET`. Any configured token used by this route must contain 32–256 letters, digits, underscores or hyphens. No valid configured token returns 503; with valid token configuration, a missing or mismatched authorization header returns 401. The endpoint accepts GET and returns 405 for HEAD. It processes at most four items per invocation, starts work within a 20-second budget, and declares a 30-second route duration.
 
-Proposed job: every minute, HTTPS GET /api/cron/lead-notifications, Authorization: Bearer from the protected LEAD_NOTIFICATION_CRON_SECRET, no query-string secret, no redirects to a different host, 30-second timeout, one active scheduled invocation, bounded transport retries, alert after two failures or pending age above five minutes. Keep disabled until hosted verification. Never turn failed/uncertain records back into pending without reconciling provider idempotency and the unchanged original payload.
+The daily invocation is a recovery path; each run claims at most four items, so monitor pending age and confirm this cadence is adequate for expected volume. Use HTTPS, no query-string secrets, no redirects to a different host, a 30-second timeout, bounded transport retries, and alerts for repeated failures or aging pending work. Never turn failed/uncertain records back into pending without reconciling provider idempotency and the unchanged original payload.
 
-Choose a scheduler only after verifying its support for protected custom headers, frequency, observability and invocation budget on the actual account. The legacy Vercel cron mechanism injects CRON_SECRET, which does not satisfy this route's dedicated token unless an explicitly reviewed adapter is added. Do not reuse retention credentials or silently add a schedule. An existing approved scheduler supporting secret headers is the smallest no-code option. Vercel's current Schedules and plan-specific frequency rules also require account verification; changing to that mechanism is a separate reviewed deployment change. Provider acceptance is distinct from inbox delivery.
+The retention endpoint remains available but is not scheduled; do not invoke it until retention policy is separately approved. Verify Production schedule ownership and plan limits before relying on the cron. Provider acceptance is distinct from inbox delivery.
 
 ## Cutover
 
@@ -66,7 +66,7 @@ Choose a scheduler only after verifying its support for protected custom headers
 4. Deploy the rehearsed compatible candidate and protected configuration. Remove legacy authentication settings. Keep CRM ingress closed to the public until the owner completes MFA; operator access must use the approved protected ingress.
 5. Bootstrap only if the staff table is empty, otherwise use the existing named owner. Enroll the owner; unenrolled managers sign in with a password. Preserve enrolled manager MFA and recovery; create representatives only under separate real-account authorization. Verify assignment scope and recovery custody.
 6. Authorize synthetic production smoke writes and delivery separately. Check public pages, approved intake, authorization, password/MFA failure paths, cookie/cache controls, revocation and export auditing.
-7. Activate the approved notification scheduler only after confirming recipients, sender, independent secret and outbox health. Confirm retention policy separately. Monitor error rates, MFA failures, pending age, leases and uncertain delivery; retain an operator on watch for the agreed window.
+7. Activate the approved notification scheduler only after confirming recipients, sender, cron secret format and outbox health. Confirm retention policy separately. Monitor error rates, MFA failures, pending age, leases and uncertain delivery; retain an operator on watch for the agreed window.
 
 ## Rollback
 
