@@ -456,13 +456,14 @@ html[dir="ltr"] .crm-operations, html[dir="ltr"] .crm-history { grid-column: 1; 
 .crm-views a, .crm-dashboard-actions a, .crm-nav-links a, .crm-nav-links button, .crm-nav-links form button { min-height: 2.75rem; display: inline-flex; align-items: center; }
 .dashboard-page a.text-cta, .dashboard-page .pagination a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 @media (max-width: 760px) {
-  .crm-nav { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .crm-nav-identity { grid-column: 1; width: 100%; min-width: 0; gap: .375rem; justify-self: stretch; padding: .5rem; text-align: start; }
+  .crm-nav { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .crm-nav-identity { grid-column: 1; width: fit-content; max-width: 100%; min-width: 0; gap: .375rem; justify-self: start; padding: .5rem; text-align: start; }
   .crm-nav-avatar { flex-basis: 2.25rem; width: 2.25rem; height: 2.25rem; }
   .crm-nav-role { padding-inline: .25rem; }
   .crm-nav-links { overflow: visible; }
   .crm-nav-toggle {
-    grid-column: 2;
+    grid-column: 1;
+    justify-self: start;
     display: inline-flex;
     min-width: 44px;
     min-height: 44px;
