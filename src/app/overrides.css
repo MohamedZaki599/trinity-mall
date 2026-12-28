@@ -15,8 +15,10 @@ html[dir="ltr"] .hero-content{inset-inline-start:0}
   display: flex;
   align-items: center;
   gap: .65rem;
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
+  justify-self: start;
   margin: 0;
   padding: .625rem .75rem;
   border: 1px solid rgb(203 169 96 / 35%);
@@ -455,7 +457,7 @@ html[dir="ltr"] .crm-operations, html[dir="ltr"] .crm-history { grid-column: 1; 
 .dashboard-page a.text-cta, .dashboard-page .pagination a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 @media (max-width: 760px) {
   .crm-nav { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .crm-nav-identity { grid-column: 1; min-width: 0; gap: .375rem; padding: .5rem; text-align: start; }
+  .crm-nav-identity { grid-column: 1; width: 100%; min-width: 0; gap: .375rem; justify-self: stretch; padding: .5rem; text-align: start; }
   .crm-nav-avatar { flex-basis: 2.25rem; width: 2.25rem; height: 2.25rem; }
   .crm-nav-role { padding-inline: .25rem; }
   .crm-nav-links { overflow: visible; }
