@@ -6,6 +6,7 @@ import type { CrmRole } from "@/db/schema";
 import { useLanguage } from "@/components/language-provider";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { FaBars, FaTimes } from "react-icons/fa";
 
 export const roleNames: Record<CrmRole, [string, string]> = {
   owner: ["مالك النظام", "System owner"],
@@ -36,7 +37,10 @@ export function CrmNav({ user, showStaff }: { user: CrmIdentity; showStaff: bool
     <nav className="lead-toolbar crm-nav" aria-label={tr("التنقل في إدارة العملاء", "CRM navigation")}>
       <p className="crm-nav-identity"><bdi>{user.name}</bdi><span>{tr(...roleNames[user.role])}</span></p>
       <button ref={toggleRef} type="button" className="crm-nav-toggle" aria-expanded={mobileOpen} aria-controls="crm-primary-links"
-        onClick={() => setMobileOpen((open) => !open)}>{mobileOpen ? tr("إغلاق القائمة", "Close menu") : tr("القائمة", "Menu")}</button>
+        onClick={() => setMobileOpen((open) => !open)}>
+        <span>{mobileOpen ? tr("إغلاق القائمة", "Close menu") : tr("القائمة", "Menu")}</span>
+        {mobileOpen ? <FaTimes aria-hidden="true" /> : <FaBars aria-hidden="true" />}
+      </button>
       <div id="crm-primary-links" data-collapsed={!mobileOpen ? "true" : undefined} className={`lead-toolbar-actions crm-nav-links${mobileOpen ? " is-open" : ""}`}>
         {link("/admin/dashboard", "لوحة التحكم", "Dashboard")}
         {link("/admin/leads", "الاستفسارات", "Enquiries")}
