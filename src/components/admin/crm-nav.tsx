@@ -19,6 +19,10 @@ export function CrmNav({ user, showStaff }: { user: CrmIdentity; showStaff: bool
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const nameParts = user.name.trim().split(/\s+/).filter(Boolean);
+  const initials = (nameParts.length > 1
+    ? `${Array.from(nameParts[0])[0]}${Array.from(nameParts[nameParts.length - 1])[0]}`
+    : Array.from(nameParts[0] ?? "?")[0]).toLocaleUpperCase(locale);
   useEffect(() => {
     if (!mobileOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -35,7 +39,13 @@ export function CrmNav({ user, showStaff }: { user: CrmIdentity; showStaff: bool
     aria-current={current(href) ? "page" : undefined} onClick={() => setMobileOpen(false)}>{tr(ar, en)}</a>;
   return (
     <nav className="lead-toolbar crm-nav" aria-label={tr("التنقل في إدارة العملاء", "CRM navigation")}>
-      <p className="crm-nav-identity"><bdi>{user.name}</bdi><span>{tr(...roleNames[user.role])}</span></p>
+      <div className="crm-nav-identity">
+        <span className="crm-nav-avatar" aria-hidden="true">{initials}</span>
+        <span className="crm-nav-identity-details">
+          <bdi className="crm-nav-identity-name" title={user.name}>{user.name}</bdi>
+          <span className="crm-nav-role">{tr(...roleNames[user.role])}</span>
+        </span>
+      </div>
       <button ref={toggleRef} type="button" className="crm-nav-toggle" aria-expanded={mobileOpen} aria-controls="crm-primary-links"
         onClick={() => setMobileOpen((open) => !open)}>
         <span>{mobileOpen ? tr("إغلاق القائمة", "Close menu") : tr("القائمة", "Menu")}</span>
