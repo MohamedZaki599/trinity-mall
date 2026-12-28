@@ -4,16 +4,89 @@ html[dir="ltr"] .hero-content{inset-inline-start:0}
 /* CRM navigation and lead list usability */
 .crm-nav {
   display: grid;
-  grid-template-columns: minmax(12rem, auto) 1fr;
+  grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
   align-items: center;
-  gap: .75rem 1.25rem;
+  gap: .75rem 1rem;
   padding: 1rem;
   border: 1px solid var(--line);
   background: var(--surface);
 }
-.crm-nav-identity { display: grid; gap: .25rem; }
-.crm-nav-identity span { color: var(--gold-light); }
-.crm-nav-links { justify-content: flex-end; flex-wrap: wrap; gap: .5rem; }
+.crm-nav-identity {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  justify-self: start;
+  margin: 0;
+  padding: .625rem .75rem;
+  border: 1px solid rgb(203 169 96 / 35%);
+  border-radius: .55rem;
+  background: var(--surface-2);
+  color: var(--ivory);
+}
+.crm-nav-avatar {
+  display: grid;
+  flex: 0 0 2.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: var(--night);
+  color: var(--gold-light);
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.crm-nav-identity-details {
+  display: grid;
+  flex: 1 1 auto;
+  justify-items: start;
+  gap: .25rem;
+  min-width: 0;
+}
+.crm-nav-identity-name {
+  display: block;
+  direction: inherit;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ivory);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crm-nav-role {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: .1rem .5rem;
+  overflow: hidden;
+  border: 1px solid rgb(203 169 96 / 45%);
+  border-radius: 999px;
+  background: rgb(203 169 96 / 12%);
+  color: var(--gold-light);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dashboard-page .crm-nav-links {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: .35rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.crm-nav-links > a,
+.crm-nav-links > button,
+.crm-nav-links > form { flex: 0 0 auto; white-space: nowrap; }
+.crm-nav-links > form { display: flex; }
 .crm-nav-links a[aria-current="page"] {
   border: 1px solid var(--gold);
   border-radius: .25rem;
@@ -384,8 +457,37 @@ html[dir="ltr"] .crm-operations, html[dir="ltr"] .crm-history { grid-column: 1; 
 .dashboard-page a.text-cta, .dashboard-page .pagination a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 @media (max-width: 760px) {
   .crm-nav { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .crm-nav-identity { grid-column: 1; }
-  .crm-nav-toggle { display: inline-flex; grid-column: 2; }
+  .crm-nav-identity { grid-column: 1; width: 100%; min-width: 0; gap: .375rem; justify-self: stretch; padding: .5rem; text-align: start; }
+  .crm-nav-avatar { flex-basis: 2.25rem; width: 2.25rem; height: 2.25rem; }
+  .crm-nav-role { padding-inline: .25rem; }
+  .crm-nav-links { overflow: visible; }
+  .crm-nav-toggle {
+    grid-column: 2;
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--gold);
+    border-radius: .35rem;
+    background: rgb(203 169 96 / 12%);
+    color: var(--gold-light);
+    font-size: .9375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .crm-nav-toggle:hover,
+  .crm-nav-toggle:focus-visible,
+  .crm-nav-toggle[aria-expanded="true"] {
+    border-color: var(--gold-light);
+    background: var(--gold);
+    color: #17120a;
+  }
+  .crm-nav-toggle:active { background: var(--gold-light); }
   .crm-nav-links, .crm-nav-links.is-open {
     grid-column: 1 / -1;
     display: none;
@@ -424,7 +526,6 @@ html[dir="ltr"] .crm-operations, html[dir="ltr"] .crm-history { grid-column: 1; 
   .dashboard-page, .dashboard-page.inner-page { width: calc(100% - 1.25rem); }
   .crm-nav { padding: .75rem; }
   .crm-nav-links.is-open { grid-template-columns: 1fr; }
-  .crm-nav-identity { font-size: .85rem; }
   .crm-views { gap: .4rem; }
   .crm-views a { min-height: 2.75rem; }
   .lead-filters .button, .lead-filters button { width: 100%; justify-content: center; }

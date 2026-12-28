@@ -18,6 +18,7 @@ export function SiteHeader() {
   return (
     <header className="site-header site-header-sticky">
       <div className="site-header-inner">
+        <MobileNav />
         <Link className="brand" href="/" aria-label="Trinity Mall">
           <Image
             src="/brand/logo.png"
@@ -75,7 +76,6 @@ export function SiteHeader() {
             <FaPhone size={13} aria-hidden="true" />
             <span dir="ltr">{unverifiedContact.primaryPhone}</span>
           </a>
-          <MobileNav />
           <button
             className="text-cta"
             type="button"

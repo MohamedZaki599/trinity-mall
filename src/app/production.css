@@ -122,6 +122,12 @@
   .mobile-nav {
     display: block;
   }
+  .site-header-inner > .mobile-nav {
+    order: -1;
+  }
+  html[dir="ltr"] .site-header-inner > .mobile-nav {
+    order: 1;
+  }
 }
 @media (min-width: 900px) {
   .mobile-nav {
