@@ -110,7 +110,6 @@ html[dir="ltr"] .hero-content{inset-inline-start:0}
 .crm-error-state > * + * { margin-inline-end: .75rem; }
 
 @media (max-width: 760px) {
-  .crm-nav { grid-template-columns: 1fr; align-items: start; }
   .crm-nav-links { justify-content: flex-start; }
   .lead-table-wrap { overflow: visible; margin-inline: 0; border: 0; background: transparent; }
   .lead-table-wrap table { min-width: 0; display: block; }
@@ -456,14 +455,69 @@ html[dir="ltr"] .crm-operations, html[dir="ltr"] .crm-history { grid-column: 1; 
 .crm-views a, .crm-dashboard-actions a, .crm-nav-links a, .crm-nav-links button, .crm-nav-links form button { min-height: 2.75rem; display: inline-flex; align-items: center; }
 .dashboard-page a.text-cta, .dashboard-page .pagination a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 @media (max-width: 760px) {
-  .crm-nav { grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .crm-nav-identity { grid-column: 1; width: fit-content; max-width: 100%; min-width: 0; gap: .375rem; justify-self: start; padding: .5rem; text-align: start; }
+  .crm-nav { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+  .crm-nav-identity { align-self: flex-start; width: fit-content; max-width: 100%; min-width: 0; gap: .375rem; padding: .5rem; text-align: start; }
   .crm-nav-avatar { flex-basis: 2.25rem; width: 2.25rem; height: 2.25rem; }
   .crm-nav-role { padding-inline: .25rem; }
   .crm-nav-links { overflow: visible; }
   .crm-nav-toggle {
-    grid-column: 1;
-    justify-self: start;
+    align-self: flex-start;
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--gold);
+    border-radius: .35rem;
+    background: rgb(203 169 96 / 12%);
+    color: var(--gold-light);
+    font-size: .9375rem;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .crm-nav-toggle:hover,
+  .crm-nav-toggle:focus-visible,
+  .crm-nav-toggle[aria-expanded="true"] {
+    border-color: var(--gold-light);
+    background: var(--gold);
+    color: #17120a;
+  }
+  .crm-nav-toggle:active { background: var(--gold-light); }
+  .crm-nav-links, .crm-nav-links.is-open {
+    align-self: stretch;
+    display: none;
+    width: 100%;
+    align-items: stretch;
+    justify-content: stretch;
+    gap: .25rem;
+  }
+  .crm-nav-links[data-collapsed="true"] { display: none !important; }
+  .crm-nav-links.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crm-nav-links > a, .crm-nav-links > button, .crm-nav-links > form button {
+    min-width: 0;
+    min-height: 2.75rem;
+    justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: .3rem;
+    padding: .45rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .crm-nav-links > form { display: flex; }
+  .crm-nav-links > form button { width: 100%; }
+  .crm-staff-list { grid-template-columns: 1fr; }
+  .crm-staff-create { grid-template-columns: 1fr; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .crm-nav { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .crm-nav-identity { grid-column: 1; width: fit-content; max-width: 100%; min-width: 0; justify-self: start; }
+  .crm-nav-toggle {
+    grid-column: 2;
+    justify-self: end;
     display: inline-flex;
     min-width: 44px;
     min-height: 44px;
@@ -498,21 +552,23 @@ html[dir="ltr"] .crm-operations, html[dir="ltr"] .crm-history { grid-column: 1; 
     gap: .25rem;
   }
   .crm-nav-links[data-collapsed="true"] { display: none !important; }
-  .crm-nav-links.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crm-nav-links.is-open { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
   .crm-nav-links > a, .crm-nav-links > button, .crm-nav-links > form button {
+    flex: 1 1 auto;
     min-width: 0;
-    min-height: 2.75rem;
+    min-height: 44px;
+    align-items: center;
     justify-content: center;
     border: 1px solid var(--line);
     border-radius: .3rem;
-    padding: .45rem;
+    padding: .5rem;
+    font-size: 14px;
     text-align: center;
+    white-space: normal;
     overflow-wrap: anywhere;
   }
   .crm-nav-links > form { display: flex; }
   .crm-nav-links > form button { width: 100%; }
-  .crm-staff-list { grid-template-columns: 1fr; }
-  .crm-staff-create { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .login-shell { margin-block: 1.25rem; padding-bottom: 2rem; }
