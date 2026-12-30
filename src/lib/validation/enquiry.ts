@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { enquiryCategories, type EnquiryCategory, type EnquiryLocale } from "@/db/schema";
 
-export type EnquiryField = "name" | "phone" | "email" | "category" | "area" | "message" | "consent";
+export type EnquiryField = "name" | "phone" | "email" | "category" | "business" | "area" | "message" | "consent";
 
 export type EnquiryValues = {
   name: string;
@@ -54,6 +54,9 @@ export function parseEnquiryInput(raw: {
     fields.category = "INVALID_CATEGORY";
   }
 
+  const business = raw.business.trim();
+  if (business.length > 200) fields.business = "INVALID_BUSINESS";
+
   const areaRaw = raw.area.trim();
   let areaSqm: number | null = null;
   if (areaRaw) {
@@ -76,7 +79,7 @@ export function parseEnquiryInput(raw: {
       phoneE164: phoneE164 as string,
       email: emailRaw || null,
       category: category as EnquiryCategory,
-      business: raw.business.trim() || null,
+      business: business || null,
       areaSqm,
       message: message || null,
       locale: raw.locale === "en" ? "en" : "ar",

@@ -24,6 +24,12 @@ const legacyLabels: Record<string, Labels> = {
   closed: ["مغلق", "Closed"],
   visit_scheduled: ["زيارة محددة", "Visit scheduled"],
 };
+const intentLabels: Record<string, Labels> = {
+  buy: ["شراء", "Buy"],
+  rent: ["تأجير", "Rent"],
+  corporate: ["مؤسسي", "Corporate"],
+  general: ["عام", "General"],
+};
 
 export function LeadDetail({ lead, role, staff, page }: {
   lead: Detail; role: CrmRole; staff: { id: string; name: string }[] | null; page: number;
@@ -74,6 +80,15 @@ export function LeadDetail({ lead, role, staff, page }: {
               <dt>{tr("ميزانية العميل التقديرية", "Customer-estimated budget")}</dt>
               <dd>{lead.budget ? new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { style: "currency", currency: "EGP" }).format(Number(lead.budget)) : "—"}</dd>
               <dt>{tr("النشاط", "Business activity")}</dt><dd><bdi>{lead.business || "—"}</bdi></dd>
+              <dt>{tr("نية الاستفسار", "Enquiry intent")}</dt><dd>{lead.attribution?.intent && intentLabels[lead.attribution.intent] ? tr(...intentLabels[lead.attribution.intent]) : "—"}</dd>
+              <dt>{tr("مصدر الحملة", "Campaign source")}</dt><dd><bdi>{lead.attribution?.utmSource || "—"}</bdi></dd>
+              <dt>{tr("اسم الحملة", "Campaign")}</dt><dd><bdi>{lead.attribution?.utmCampaign || "—"}</bdi></dd>
+              <dt>{tr("وسيط الحملة", "Campaign medium")}</dt><dd><bdi>{lead.attribution?.utmMedium || "—"}</bdi></dd>
+              <dt>{tr("محتوى الحملة", "Campaign content")}</dt><dd><bdi>{lead.attribution?.utmContent || "—"}</bdi></dd>
+              <dt>{tr("كلمة الحملة", "Campaign term")}</dt><dd><bdi>{lead.attribution?.utmTerm || "—"}</bdi></dd>
+              <dt>{tr("صفحة الهبوط", "Landing page")}</dt><dd><bdi dir="ltr">{lead.attribution?.landingPage || "—"}</bdi></dd>
+              <dt>{tr("مرجع الزيارة", "Referrer")}</dt><dd><bdi dir="ltr">{lead.attribution?.referrer || "—"}</bdi></dd>
+              <dt>{tr("موضع بدء النموذج", "Form source section")}</dt><dd><bdi>{lead.attribution?.sourcePage || "—"} · {lead.attribution?.sourceSection || "—"}</bdi></dd>
               <dt>{tr("المتطلبات", "Requirements")}</dt><dd><bdi>{lead.message || "—"}</bdi></dd>
               <dt>{tr("طريقة التسجيل", "Intake provenance")}</dt><dd>{lead.intake === "manual" ? tr("إدخال يدوي بواسطة الفريق", "Staff-recorded intake")
                 : lead.intake === "website" ? tr("إرسال من الموقع", "Website submission") : tr("سجل سابق", "Legacy record")}{lead.createdBy && <> · <bdi>{lead.createdBy}</bdi></>}</dd>

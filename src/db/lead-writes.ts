@@ -5,10 +5,12 @@ import { authorizedActor, leadIsVisible } from "@/db/crm-auth";
 import { auditEvents, enquiries, leadNotifications } from "@/db/schema";
 import { effectiveStage, publicFields } from "@/db/pipeline-sql";
 import type { EnquiryValues } from "@/lib/validation/enquiry";
+import type { LeadAttribution } from "@/lib/leads/attribution";
 
 type LeadSubmission = EnquiryValues & {
   submissionOperationId: string;
   consentPolicyVersion: string;
+  attribution: LeadAttribution;
 };
 
 type LeadAttempt = LeadSubmission & Pick<typeof enquiries.$inferInsert, "consentAt" | "ipHash" | "userAgent">;
@@ -48,6 +50,7 @@ export async function compareLeadSubmission(values: LeadSubmission): Promise<"re
       and category is not distinct from ${values.category}::text
       and business is not distinct from ${values.business}::text
       and consent_policy_version is not distinct from ${values.consentPolicyVersion}::text
+      and (attribution is null or attribution is not distinct from ${JSON.stringify(values.attribution)}::jsonb)
     ) as matches
     from ${enquiries} as lead
     where submission_operation_id = ${values.submissionOperationId}::uuid

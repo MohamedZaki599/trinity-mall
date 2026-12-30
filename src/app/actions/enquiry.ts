@@ -3,12 +3,13 @@
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { compareLeadSubmission, createLead } from "@/db/lead-writes";
-import { POLICY_VERSION } from "@/content/legal";
+import { POLICY_VERSION } from "@/content/policy";
 import { processLeadNotifications } from "@/lib/lead-notification-processor";
 import { requestIpHash } from "@/lib/ip";
 import { isEnquiryOperationId, type EnquiryState } from "@/lib/leads/state";
 import { isRateLimited } from "@/lib/rate-limit";
 import { parseEnquiryInput } from "@/lib/validation/enquiry";
+import { normalizeLeadAttribution } from "@/lib/leads/attribution";
 
 const TEN_MINUTES = 10 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
@@ -57,6 +58,19 @@ export async function submitEnquiry(
     ...parsed.value,
     submissionOperationId: operationId,
     consentPolicyVersion: POLICY_VERSION,
+    attribution: normalizeLeadAttribution({
+      utmSource: field(formData, "utm_source"),
+      utmMedium: field(formData, "utm_medium"),
+      utmCampaign: field(formData, "utm_campaign"),
+      utmContent: field(formData, "utm_content"),
+      utmTerm: field(formData, "utm_term"),
+      landingPage: field(formData, "landing_page"),
+      referrer: field(formData, "referrer"),
+      intent: parsed.value.category === "lease" ? "rent" : parsed.value.category,
+      activity: parsed.value.business,
+      sourcePage: field(formData, "source_page"),
+      sourceSection: field(formData, "source_section"),
+    }),
   };
   const createdAt = new Date();
   let id: string;

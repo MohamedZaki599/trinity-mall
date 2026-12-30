@@ -5,15 +5,14 @@ import Link from "next/link";
 import { FaEnvelope, FaFacebookF, FaPhone, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
 import { MobileNav } from "@/components/mobile-nav";
-import { unverifiedContact } from "@/content/project";
+import { unverifiedContact, whatsappEnquiryMessage } from "@/content/project";
 
 const WHATSAPP_URL =
   `https://wa.me/${unverifiedContact.whatsappPhone}?text=` +
-  encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية");
+  encodeURIComponent(whatsappEnquiryMessage);
 
 export function SiteHeader() {
-  const { locale, setLocale, tr } = useLanguage();
-  const alternateLocale = locale === "ar" ? "en" : "ar";
+  const { tr } = useLanguage();
 
   return (
     <header className="site-header site-header-sticky">
@@ -76,14 +75,6 @@ export function SiteHeader() {
             <FaPhone size={13} aria-hidden="true" />
             <span dir="ltr">{unverifiedContact.primaryPhone}</span>
           </a>
-          <button
-            className="text-cta"
-            type="button"
-            lang={alternateLocale}
-            onClick={() => setLocale(alternateLocale)}
-          >
-            {tr("English", "العربية")}
-          </button>
           <Link className="button button-gold" href="/contact">
             {tr("ابدأ استفسارك", "Start enquiry")}
           </Link>

@@ -33,23 +33,13 @@ export function BrandSlider() {
             style={{ objectFit: "cover" }}
           />
           <div className="brand-slider-shade" />
+          <span className="image-tag hero-image-tag">صورة حقيقية لواجهة المشروع</span>
         </div>
 
         <div className="brand-slider-overlay">
           <p className="kicker">{tr("الواجهة وقت الغروب", "EXTERIOR AT DUSK")}</p>
           <h3>{tr("عنوان جديد للأعمال في مدينة أسيوط الجديدة", "A new business address in New Assiut City")}</h3>
-          <p className="brand-slider-desc">
-            {tr(
-              "صرح على الطريق الرئيسي — أمام مرور مدينة أسيوط الجديدة، بواجهة بارزة تضمن أعلى رؤية وحركة وصول يومية.",
-              "A landmark on the main axis opposite the Traffic Department, ensuring strong visibility and daily access.",
-            )}
-          </p>
-          <p className="brand-slider-offer">
-            {tr(
-              "مقدم 50٪ والباقي على سنتين — استلام فوري: توقّع وابدأ تجهيز محلك فوراً",
-              "50% down payment, balance over two years — immediate handover: sign and start fitting out right away",
-            )}
-          </p>
+          <p className="brand-slider-desc">{tr("Trinity Mall في أسيوط الجديدة أمام إدارة المرور مباشرة. الافتتاح 1 يونيو 2027.", "Trinity Mall in New Assiut, opposite the Traffic Department. Opening 1 June 2027.")}</p>
           <div className="brand-slider-actions">
             <Link className="button button-gold" href="/contact">
               <span>{tr("احجز زيارة معاينة", "Book a site visit")}</span>

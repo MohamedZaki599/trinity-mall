@@ -15,6 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { PipelineStage, Timeframe, UnitType } from "@/lib/leads/pipeline";
+import type { LeadAttribution } from "@/lib/leads/attribution";
 
 export const enquiryCategories = ["buy", "lease", "corporate", "general"] as const;
 export const enquiryStatuses = [
@@ -121,6 +122,7 @@ export const enquiries = pgTable(
     crmVersion: integer("crm_version").notNull().default(0),
     crmUpdatedAt: timestamp("crm_updated_at", { withTimezone: true }),
     publicOriginal: jsonb("public_original"),
+    attribution: jsonb("attribution").$type<LeadAttribution>(),
     assignedTo: text("assigned_to"),
     assignedUserId: uuid("assigned_user_id").references(() => crmUsers.id, { onDelete: "restrict" }),
     nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true }),

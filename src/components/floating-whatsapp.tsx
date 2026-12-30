@@ -2,10 +2,11 @@
 
 import { FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
+import { whatsappEnquiryMessage } from "@/content/project";
 
 const WHATSAPP_URL =
   "https://wa.me/201134193688?text=" +
-  encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية");
+  encodeURIComponent(whatsappEnquiryMessage);
 
 export function FloatingWhatsApp() {
   const { tr } = useLanguage();

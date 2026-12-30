@@ -59,11 +59,11 @@ export function MetaPixel() {
     window.dispatchEvent(new Event("meta-consent"));
   }
   if (pathname.startsWith("/admin")) return null;
-  return <aside aria-label="Tracking preferences / تفضيلات التتبع" style={{ padding: "1rem", background: "#111", color: "#fff" }}>
+  return <aside aria-label="تفضيلات التتبع" style={{ padding: "1rem", background: "#111", color: "#fff" }}>
     {choice === "unset" ? <>
-      <p>نستخدم Meta Pixel بعد موافقتك لقياس الزيارات والتواصل والاستفسارات. / With your permission, Meta Pixel measures visits, contact clicks and enquiries. <a href="/privacy">الخصوصية / Privacy</a></p>
-      <button type="button" onClick={() => choose("granted")}>السماح / Allow tracking</button>{" "}
-      <button type="button" onClick={() => choose("denied")}>رفض / Decline tracking</button>
-    </> : <button type="button" onClick={() => choose("unset")}>تفضيلات التتبع / Tracking preferences</button>}
+      <p>نستخدم Meta Pixel بعد موافقتك لقياس الزيارات ونقرات التواصل والاستفسارات. <a href="/privacy">سياسة الخصوصية</a></p>
+      <button type="button" onClick={() => choose("granted")}>السماح بالتتبع</button>{" "}
+      <button type="button" onClick={() => choose("denied")}>رفض التتبع</button>
+    </> : <button type="button" onClick={() => choose("unset")}>تفضيلات التتبع</button>}
   </aside>;
 }

@@ -1,5 +1,6 @@
-export const POLICY_VERSION = "1.1-draft";
-export const POLICY_EFFECTIVE_DATE = "2026-12-22";
+import { POLICY_EFFECTIVE_DATE, POLICY_VERSION } from "@/content/policy";
+
+export { POLICY_EFFECTIVE_DATE, POLICY_VERSION } from "@/content/policy";
 export const DATA_RETENTION_MONTHS = 24;
 
 // Pending final legal review by management.
@@ -7,7 +8,7 @@ export const legalEntity = {
   name: "إدارة مشروع Trinity Mall (قيد المراجعة القانونية)",
   registration: "قيد المراجعة القانونية",
   address: "أسيوط الجديدة — أمام إدارة المرور، محافظة أسيوط",
-  email: "trinitymall.asyut@gmail.com",
+  email: "info@trinity-mall.shop",
 };
 
 export type Bilingual = { ar: string; en: string };

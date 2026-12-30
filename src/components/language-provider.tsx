@@ -17,8 +17,10 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
 function LanguagePreference({ children, storageKey }: { children: React.ReactNode; storageKey: string }) {
   const [selection, setSelection] = useState<Locale | null>(null);
-  const locale = selection ?? "ar";
+  const publicArabicOnly = storageKey === localeKey;
+  const locale = publicArabicOnly ? "ar" : selection ?? "ar";
   useEffect(() => {
+    if (publicArabicOnly) return;
     const timer = window.setTimeout(() => {
       try {
         const saved = window.localStorage.getItem(storageKey);
@@ -28,16 +30,17 @@ function LanguagePreference({ children, storageKey }: { children: React.ReactNod
       }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [storageKey]);
+  }, [publicArabicOnly, storageKey]);
 
   const setLocale = useCallback((selection: Locale) => {
+    if (publicArabicOnly) return;
     setSelection(selection);
     try {
       window.localStorage.setItem(storageKey, selection);
     } catch {
       // Keep the preference for this document if storage is unavailable.
     }
-  }, [storageKey]);
+  }, [publicArabicOnly, storageKey]);
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";

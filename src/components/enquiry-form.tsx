@@ -1,11 +1,14 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { FaArrowLeft, FaBuilding, FaCheckCircle, FaEnvelope, FaPhone, FaRulerCombined, FaUser } from "react-icons/fa";
 import { submitEnquiry } from "@/app/actions/enquiry";
+import { POLICY_VERSION } from "@/content/policy";
 import { useLanguage } from "@/components/language-provider";
 import { trackMetaEvent } from "@/components/meta-pixel";
 import { initialEnquiryState, isEnquiryOperationId, type EnquiryState } from "@/lib/leads/state";
+import { getOrCaptureLandingAttribution, normalizeLandingAttribution, type InquiryIntent } from "@/lib/leads/attribution";
 import type { EnquiryField } from "@/lib/validation/enquiry";
 
 const messages: Record<string, [string, string]> = {
@@ -13,6 +16,7 @@ const messages: Record<string, [string, string]> = {
   INVALID_PHONE: ["أدخل رقم هاتف مصريًا صحيحًا.", "Enter a valid Egyptian mobile number."],
   INVALID_EMAIL: ["أدخل بريدًا إلكترونيًا صحيحًا.", "Enter a valid email address."],
   INVALID_CATEGORY: ["اختر نوع الاستفسار.", "Choose an enquiry type."],
+  INVALID_BUSINESS: ["اسم النشاط طويل جدًا.", "The activity name is too long."],
   INVALID_AREA: ["أدخل مساحة صحيحة بالمتر.", "Enter a valid area in meters."],
   INVALID_MESSAGE: ["الرسالة طويلة جدًا.", "The message is too long."],
   CONSENT_REQUIRED: ["يرجى تأكيد الموافقة قبل الإرسال.", "Please confirm consent before submitting."],
@@ -23,15 +27,24 @@ const messages: Record<string, [string, string]> = {
   OPERATION_CONFLICT: ["تختلف هذه التفاصيل عن الإرسال السابق. أعد إدخال التفاصيل الأصلية أو ابدأ استفسارًا جديدًا.", "These details differ from the previous submission. Re-enter the original details or start a new enquiry."],
 };
 
-export function EnquiryForm({ compact = false }: { compact?: boolean }) {
+export type EnquiryContext = {
+  intent?: InquiryIntent;
+  activity?: string;
+  approximateArea?: string;
+  sourcePage?: string;
+  sourceSection?: string;
+};
+
+export function EnquiryForm({ compact = false, initialContext }: { compact?: boolean; initialContext?: EnquiryContext }) {
   const [version, setVersion] = useState(0);
-  return <EnquiryFormSession key={version} compact={compact} restart={() => setVersion((current) => current + 1)} />;
+  return <EnquiryFormSession key={version} compact={compact} initialContext={initialContext} restart={() => setVersion((current) => current + 1)} />;
 }
 
-function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: () => void }) {
+function EnquiryFormSession({ compact, initialContext, restart }: { compact: boolean; initialContext?: EnquiryContext; restart: () => void }) {
   const { tr, locale } = useLanguage();
   const storageKey = compact ? "trinity-enquiry-home" : "trinity-enquiry-contact";
   const [session, setSession] = useState({ operationId: "", renderedAt: "", recovered: false });
+  const [landing, setLanding] = useState(() => normalizeLandingAttribution({}));
   const submitting = useRef(false);
   const uid = useId();
 
@@ -50,6 +63,7 @@ function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: (
       renderedAt: String(Date.now()),
       recovered,
     });
+    setLanding(getOrCaptureLandingAttribution());
   }, [storageKey]);
 
   function forgetOperation(operationId: FormDataEntryValue | null) {
@@ -144,6 +158,16 @@ function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: (
         event.preventDefault();
         if (!session.operationId || pending || submitting.current) return;
         const data = new FormData(event.currentTarget);
+        const currentLanding = getOrCaptureLandingAttribution();
+        for (const [name, value] of Object.entries({
+          utm_source: currentLanding.utmSource,
+          utm_medium: currentLanding.utmMedium,
+          utm_campaign: currentLanding.utmCampaign,
+          utm_content: currentLanding.utmContent,
+          utm_term: currentLanding.utmTerm,
+          landing_page: currentLanding.landingPage,
+          referrer: currentLanding.referrer,
+        })) data.set(name, value ?? "");
         submitting.current = true;
         try {
           sessionStorage.setItem(storageKey, session.operationId);
@@ -203,7 +227,7 @@ function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: (
 
         <label>
           <span className="field-label-row">{tr("ما الذي تبحث عنه؟", "What are you looking for?")}</span>
-          <select required name="category" defaultValue="" {...errorProps("category")}>
+          <select required name="category" defaultValue={initialContext?.intent === "rent" ? "lease" : initialContext?.intent ?? ""} {...errorProps("category")}>
             <option value="" disabled>
               {tr("اختر المسار", "Choose a path")}
             </option>
@@ -220,6 +244,8 @@ function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: (
           <span className="field-label-row"><FaBuilding size={12} aria-hidden="true" /> {tr("طبيعة النشاط", "Business activity")}</span>
           <input
             name="business"
+            maxLength={200}
+            defaultValue={initialContext?.activity ?? ""}
             placeholder={tr("مثال: كافيه، مكتب، صيدلية، معرض", "e.g. café, office, services")}
           />
         </label>
@@ -228,6 +254,7 @@ function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: (
           <span className="field-label-row"><FaRulerCombined size={12} aria-hidden="true" /> {tr("المساحة التقريبية", "Desired area")} <em>{tr("اختياري", "optional")}</em></span>
           <input
             name="area"
+            defaultValue={initialContext?.approximateArea ?? ""}
             inputMode="numeric"
             placeholder={tr("تبدأ من 20 متر", "from 20 meters")}
             {...errorProps("area")}
@@ -256,9 +283,9 @@ function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: (
         <input type="checkbox" name="consent" {...errorProps("consent")} />
         <span>
           {tr(
-            "أوافق على احتفاظ Trinity Mall ببياناتي والتواصل معي بخصوص استفساري وفق سياسة الخصوصية (v1.0).",
-            "I agree to Trinity Mall storing my details and contacting me about my enquiry under the Privacy Policy (v1.0).",
-          )}
+            "أوافق على احتفاظ Trinity Mall ببياناتي والتواصل معي بخصوص استفساري وفق ",
+            "I agree to Trinity Mall storing my details and contacting me about my enquiry under the ",
+          )}<Link href="/privacy">{tr("سياسة الخصوصية", "Privacy Policy")}</Link> ({POLICY_VERSION}).
         </span>
       </label>
       {fieldMessage("consent")}
@@ -272,6 +299,15 @@ function EnquiryFormSession({ compact, restart }: { compact: boolean; restart: (
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="rendered_at" value={session.renderedAt} />
       <input type="hidden" name="operation_id" value={session.operationId} />
+      <input type="hidden" name="utm_source" value={landing.utmSource ?? ""} />
+      <input type="hidden" name="utm_medium" value={landing.utmMedium ?? ""} />
+      <input type="hidden" name="utm_campaign" value={landing.utmCampaign ?? ""} />
+      <input type="hidden" name="utm_content" value={landing.utmContent ?? ""} />
+      <input type="hidden" name="utm_term" value={landing.utmTerm ?? ""} />
+      <input type="hidden" name="landing_page" value={landing.landingPage ?? ""} />
+      <input type="hidden" name="referrer" value={landing.referrer ?? ""} />
+      <input type="hidden" name="source_page" value={initialContext?.sourcePage ?? "/contact"} />
+      <input type="hidden" name="source_section" value={initialContext?.sourceSection ?? "contact-form"} />
 
       {state.status === "error" && state.form && (
         <p className="form-error" role="alert">

@@ -806,3 +806,88 @@ html[dir="ltr"] .crm-operations, html[dir="ltr"] .crm-history { grid-column: 1; 
   .crm-report-card h2, .crm-report-staff-row h3, .crm-report-table :is(th, td) { color: black; }
   .crm-report-zero:not([open]) > .crm-report-table { display: block !important; }
 }
+.interest-grid {
+  align-items: stretch;
+}
+
+.interest-card {
+  min-height: 0;
+}
+
+.interest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.interest-actions .button {
+  min-height: 46px;
+  flex: 1 1 112px;
+  padding-inline: 12px;
+}
+
+.catalogue-note {
+  margin: 28px 0 0;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.hero-image-tag {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  inset-inline-end: 16px;
+}
+
+.image-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 7px 12px;
+  background: rgba(7, 9, 13, 0.86);
+  border: 1px solid var(--line);
+  color: var(--ivory);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.future-amenities {
+  position: relative;
+  width: min(1240px, calc(100% - 64px));
+  margin: 0 auto 110px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, rgba(24, 31, 44, .9), rgba(9, 13, 19, .92));
+}
+
+.future-amenities .image-tag {
+  color: var(--gold-light);
+}
+
+.future-amenities h2 {
+  margin: 18px 0 8px;
+  font-size: clamp(24px, 3vw, 38px);
+}
+
+.future-amenities p:last-child,
+.map-preview-label {
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+html[dir="rtl"] * {
+  letter-spacing: 0 !important;
+}
+
+@media (max-width: 700px) {
+  .interest-actions .button {
+    flex-basis: 100%;
+  }
+
+  .future-amenities {
+    width: calc(100% - 32px);
+    margin-bottom: 64px;
+    padding: 20px;
+  }
+}

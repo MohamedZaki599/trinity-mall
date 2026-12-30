@@ -19,7 +19,6 @@ test("public confirmation with missing Resend credentials requires committed lea
     expect(before.ok()).toBe(true);
     const mailCount = (await before.json()).length;
     await page.goto("/contact");
-    await page.getByRole("button", { name: "English", exact: true }).click();
     const form = page.locator("form.enquiry-form");
     await form.locator('[name="name"]').fill("Synthetic missing provider submission");
     await form.locator('[name="phone"]').fill("01012345116");
@@ -28,8 +27,8 @@ test("public confirmation with missing Resend credentials requires committed lea
     const operation = await form.locator('[name="operation_id"]').inputValue();
     await expect.poll(async () => Date.now() - Number(await form.locator('[name="rendered_at"]').inputValue()))
       .toBeGreaterThan(2000);
-    await form.getByRole("button", { name: "Send enquiry" }).click();
-    await expect(page.locator(".form-success")).toContainText("Your enquiry was received");
+    await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
+    await expect(page.locator(".form-success")).toContainText("تم استلام استفسارك");
     await expect.poll(async () => (await pool.query(`
       select n.status, n.error_code, n.attempt_count, n.accepted_at
       from enquiries e
