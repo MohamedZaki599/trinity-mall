@@ -76,7 +76,14 @@ function EnquiryFormSession({ compact, initialContext, restart }: { compact: boo
 
   const [state, formAction, pending] = useActionState(async (previous: EnquiryState, data: FormData) => {
     try {
-      const result = await submitEnquiry(previous, data);
+      let result: EnquiryState;
+      try {
+        result = await submitEnquiry(previous, data);
+      } catch {
+        // The server may have committed the enquiry while its response was lost.
+        // Retrying with the same operation ID lets the server return the saved result.
+        result = await submitEnquiry(previous, data);
+      }
       if (result.status === "success") {
         forgetOperation(data.get("operation_id"));
         if (result.trackLead) trackMetaEvent("Lead");

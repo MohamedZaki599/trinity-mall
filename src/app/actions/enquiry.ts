@@ -20,6 +20,17 @@ function field(formData: FormData, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
+async function recoverCommittedSubmission(submission: Parameters<typeof compareLeadSubmission>[0]): Promise<EnquiryState | null> {
+  try {
+    const result = await compareLeadSubmission(submission);
+    if (result === "replay") return { status: "success" };
+    if (result === "conflict") return { status: "error", fields: {}, form: "OPERATION_CONFLICT" };
+  } catch {
+    // Keep the original error when the recovery read cannot establish a result.
+  }
+  return null;
+}
+
 export async function submitEnquiry(
   _previous: EnquiryState,
   formData: FormData,
@@ -98,6 +109,8 @@ export async function submitEnquiry(
     }
     id = created;
   } catch {
+    const recovered = await recoverCommittedSubmission(submission);
+    if (recovered) return recovered;
     console.error("enquiry_submission_failed");
     return { status: "error", fields: {}, form: "SERVER_ERROR" };
   }

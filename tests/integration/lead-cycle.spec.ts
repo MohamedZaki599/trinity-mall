@@ -850,7 +850,7 @@ test("concurrent distinct operations for the same contact each commit", async ({
   }
 });
 
-test("lost response keeps the operation and draft, blocks double click and survives navigation without replay", async ({ page, context }) => {
+test("lost success response retries the same operation and shows success without duplicate side effects", async ({ page, context }) => {
   const pool = new Pool(leadTestDatabase);
   const fixtureName = "Synthetic interrupted request";
   const localPhone = "01012345668";
@@ -859,7 +859,6 @@ test("lost response keeps the operation and draft, blocks double click and survi
     const form = await fillSyntheticEnquiry(page, fixtureName, localPhone);
     const operation = form.locator('[name="operation_id"]');
     const savedOperation = await operation.inputValue();
-    const timestamp = await form.locator('[name="rendered_at"]').inputValue();
     let posts = 0;
     let release!: () => void;
     const hold = new Promise<void>((resolve) => { release = resolve; });
@@ -887,28 +886,9 @@ test("lost response keeps the operation and draft, blocks double click and survi
     } finally {
       release();
     }
-    await expect(form.getByRole("alert")).toHaveText("حدث خطأ غير متوقع. حاول لاحقًا.");
-    await expect(form.locator('[name="name"]')).toHaveValue(fixtureName);
-    await expect(form.locator('[name="phone"]')).toHaveValue(localPhone);
-    await expect(form.locator('[name="consent"]')).toBeChecked();
-    await expect(operation).toHaveValue(savedOperation);
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(form.locator('[name="rendered_at"]')).toHaveValue(timestamp);
-    await expect(operation).toHaveValue(savedOperation);
-    await page.goto("/units");
-    await page.goBack();
-    await expect(page).toHaveURL(/\/contact$/);
-    await expect(operation).toHaveValue(savedOperation);
-    await page.reload();
-    await expect(operation).toHaveValue(savedOperation);
-    await expect(form.locator('[name="name"]')).toHaveValue("");
-    await expect(form.locator('[name="rendered_at"]')).not.toHaveValue(timestamp);
-    expect(posts).toBe(1);
-    const restored = await fillSyntheticEnquiry(page, fixtureName, localPhone);
-    await expect(restored.locator('[name="operation_id"]')).toHaveValue(savedOperation);
-    await restored.getByRole("button", { name: "أرسل الاستفسار" }).click();
     await expect(page.locator(".form-success")).toContainText("تم استلام استفسارك");
-    expect(posts).toBe(2);
+    await expect.poll(() => posts).toBe(2);
+    expect(await page.evaluate(() => sessionStorage.getItem("trinity-enquiry-contact"))).toBeNull();
     expect(await operationCounts(pool, savedOperation)).toEqual({ leads: 1, audits: 1, notifications: 1 });
     await expect.poll(() => notificationCount(page, fixtureName)).toBe(1);
     expect((await pool.query("select locale from enquiries where submission_operation_id = $1", [savedOperation])).rows)
