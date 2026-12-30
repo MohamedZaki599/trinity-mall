@@ -70,6 +70,32 @@ test.describe("Arabic public experience", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     expect(errors).toEqual([]);
   });
+
+  test("preselects activity and intent for all unit enquiry paths", async ({ page }) => {
+    const cards = page.locator(".interest-card");
+    const activities = ["بنوك وخدمات شركات", "تجزئة وعلامة تجارية", "مطعم أو كافيه", "مكتب إداري"];
+    const paths = [
+      { label: "شراء", category: "buy" },
+      { label: "تأجير", category: "lease" },
+      { label: "استفسار مؤسسي", category: "corporate" },
+    ];
+
+    for (let index = 0; index < activities.length; index += 1) {
+      for (const path of paths) {
+        await page.goto("/units");
+        await cards.nth(index).getByRole("link", { name: path.label, exact: true }).click();
+        const form = page.locator("form.enquiry-form");
+        await expect(form.locator('[name="category"]')).toHaveValue(path.category);
+        await expect(form.locator('[name="business"]')).toHaveValue(activities[index]);
+      }
+    }
+
+    await page.goto("/contact?intent=purchase&interest=بنوك+وخدمات+شركات&area=40");
+    const legacyForm = page.locator("form.enquiry-form");
+    await expect(legacyForm.locator('[name="category"]')).toHaveValue("buy");
+    await expect(legacyForm.locator('[name="business"]')).toHaveValue("بنوك وخدمات شركات");
+    await expect(legacyForm.locator('[name="area"]')).toHaveValue("40");
+  });
 });
 
 test.use({ storageState: { cookies: [], origins: [

@@ -23,8 +23,23 @@ async function allow(page: Page) {
   await expect.poll(() => events(page)).toContainEqual(['track','PageView']);
 }
 test('consent defaults off, decline stays off, consent can be withdrawn', async ({page}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/contact');
   expect(await page.evaluate(()=>typeof window.fbq)).toBe('undefined');
+  expect(await page.locator('script[src*="facebook"]').count()).toBe(0);
+  const banner = page.locator('.meta-consent-banner');
+  await expect(banner).toBeInViewport();
+  const buttons = banner.locator('.meta-consent-choice');
+  await expect(buttons).toHaveCount(2);
+  const widths = await buttons.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width));
+  expect(Math.abs(widths[0] - widths[1])).toBeLessThan(1);
+  const overlapsWhatsApp = await page.evaluate(() => {
+    const bannerRect = document.querySelector('.meta-consent-banner')!.getBoundingClientRect();
+    const whatsappRect = document.querySelector('.floating-whatsapp')!.getBoundingClientRect();
+    return bannerRect.left < whatsappRect.right && bannerRect.right > whatsappRect.left
+      && bannerRect.top < whatsappRect.bottom && bannerRect.bottom > whatsappRect.top;
+  });
+  expect(overlapsWhatsApp).toBe(false);
   await page.getByRole('button',{name:'رفض التتبع',exact:true}).click();
   await page.reload();
   expect(await page.evaluate(()=>typeof window.fbq)).toBe('undefined');

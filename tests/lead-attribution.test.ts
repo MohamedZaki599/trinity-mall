@@ -113,3 +113,14 @@ test("stores attribution as an optional JSONB field and exposes it in CRM detail
   assert.match(form, /<Link href="\/privacy">/);
   assert.match(form, /name="utm_campaign"/);
 });
+
+test("keeps legal copy in draft, uses the production sitemap host and exact map place", async () => {
+  const legal = await readFile("src/content/legal.ts", "utf8");
+  const sitemap = await readFile("src/app/sitemap.ts", "utf8");
+  const project = await readFile("src/content/project.ts", "utf8");
+  assert.match(legal, /initial operational draft currently under final legal review/);
+  assert.doesNotMatch(legal, /sample data for illustration only|بيانات تجريبية للتوضيح فقط/i);
+  assert.match(sitemap, /https:\/\/www\.trinity-mall\.shop/);
+  assert.doesNotMatch(sitemap, /siteUrl/);
+  assert.match(project, /https:\/\/maps\.google\.com\/\?cid=13423641695619682595/);
+});

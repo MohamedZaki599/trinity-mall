@@ -186,7 +186,7 @@ function EnquiryFormSession({ compact, initialContext, restart }: { compact: boo
       )}
       <div className="form-grid">
         <label>
-          <span className="field-label-row"><FaUser size={12} aria-hidden="true" /> {tr("الاسم الكامل", "Full name")}</span>
+          <span className="field-label-row"><FaUser size={12} aria-hidden="true" /> {tr("الاسم الكامل", "Full name")} <em className="field-required">{tr("مطلوب", "required")}</em></span>
           <input
             required
             name="name"
@@ -198,7 +198,7 @@ function EnquiryFormSession({ compact, initialContext, restart }: { compact: boo
         </label>
 
         <label>
-          <span className="field-label-row"><FaPhone size={12} aria-hidden="true" /> {tr("رقم الهاتف", "Phone number")}</span>
+          <span className="field-label-row"><FaPhone size={12} aria-hidden="true" /> {tr("رقم الهاتف", "Phone number")} <em className="field-required">{tr("مطلوب", "required")}</em></span>
           <input
             required
             name="phone"
@@ -226,7 +226,7 @@ function EnquiryFormSession({ compact, initialContext, restart }: { compact: boo
         )}
 
         <label>
-          <span className="field-label-row">{tr("ما الذي تبحث عنه؟", "What are you looking for?")}</span>
+          <span className="field-label-row">{tr("ما الذي تبحث عنه؟", "What are you looking for?")} <em className="field-required">{tr("مطلوب", "required")}</em></span>
           <select required name="category" defaultValue={initialContext?.intent === "rent" ? "lease" : initialContext?.intent ?? ""} {...errorProps("category")}>
             <option value="" disabled>
               {tr("اختر المسار", "Choose a path")}
@@ -241,7 +241,7 @@ function EnquiryFormSession({ compact, initialContext, restart }: { compact: boo
         </label>
 
         <label>
-          <span className="field-label-row"><FaBuilding size={12} aria-hidden="true" /> {tr("طبيعة النشاط", "Business activity")}</span>
+          <span className="field-label-row"><FaBuilding size={12} aria-hidden="true" /> {tr("طبيعة النشاط", "Business activity")} <em className="field-optional">{tr("اختياري", "optional")}</em></span>
           <input
             name="business"
             maxLength={200}
@@ -264,7 +264,7 @@ function EnquiryFormSession({ compact, initialContext, restart }: { compact: boo
 
         {!compact && (
           <label className="full-width">
-            {tr("رسالة إضافية", "Additional note")}
+            <span className="field-label-row">{tr("رسالة إضافية", "Additional note")} <em className="field-optional">{tr("اختياري", "optional")}</em></span>
             <textarea
               name="message"
               rows={4}
@@ -282,6 +282,7 @@ function EnquiryFormSession({ compact, initialContext, restart }: { compact: boo
       <label className="consent">
         <input type="checkbox" name="consent" {...errorProps("consent")} />
         <span>
+          <em className="field-required">{tr("مطلوب", "required")}</em>{" "}
           {tr(
             "أوافق على احتفاظ Trinity Mall ببياناتي والتواصل معي بخصوص استفساري وفق ",
             "I agree to Trinity Mall storing my details and contacting me about my enquiry under the ",

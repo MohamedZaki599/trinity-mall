@@ -1258,6 +1258,123 @@ html[dir="rtl"] .brand-slider-shade {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
+
+.meta-consent-banner {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  width: min(860px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 260px);
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+  border: 1px solid rgba(242, 217, 149, .52);
+  border-radius: 8px;
+  background: #111722;
+  color: var(--ivory);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .55);
+}
+
+.meta-consent-banner[data-visible="false"] {
+  width: auto;
+  max-width: calc(100vw - 32px);
+  grid-template-columns: 1fr;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.meta-consent-banner p {
+  margin: 0;
+  color: #e4e7ec;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.meta-consent-banner p a {
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.meta-consent-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.meta-consent-choice {
+  flex: 1 1 0;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  background: #18202c;
+  color: var(--ivory);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.meta-consent-choice:hover,
+.meta-consent-choice:focus-visible {
+  background: #242d3a;
+  border-color: var(--gold-light);
+}
+
+body:has(.meta-consent-banner[data-visible="true"]) .floating-whatsapp {
+  bottom: 126px;
+}
+
+.field-label-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field-required,
+.field-optional {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.field-required {
+  color: #ffe0b2;
+}
+
+.field-optional {
+  color: #c5cbd4;
+}
+
+.consent .field-required {
+  margin-inline-end: 4px;
+}
+
+@media (max-width: 600px) {
+  .meta-consent-banner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .meta-consent-banner p {
+    font-size: 12px;
+  }
+
+  .meta-consent-actions {
+    width: 100%;
+  }
+
+  body:has(.meta-consent-banner[data-visible="true"]) .floating-whatsapp {
+    bottom: 166px;
+  }
+}
 .floating-whatsapp:hover,
 .floating-whatsapp:focus-visible {
   transform: translateY(-3px) scale(1.04);

@@ -127,11 +127,11 @@ export const termsSections: LegalSection[] = [
     ],
   },
   {
-    title: { ar: "بيانات توضيحية", en: "Illustrative data" },
+    title: { ar: "تفاصيل المساحات", en: "Space details" },
     body: [
       {
-        ar: "الوحدات والمساحات المعروضة بيانات تجريبية للتوضيح فقط. الإتاحة الفعلية والمساحات والأسعار والشروط يؤكدها فريق Trinity Mall في عرض رسمي.",
-        en: "Units and areas shown are sample data for illustration only. Actual availability, areas, prices and terms are confirmed by the Trinity Mall team in a formal proposal.",
+        ar: "تبدأ المساحات التجارية والإدارية من 20 م². تحدد الإتاحة والمساحة النهائية والأسعار والشروط في عرض رسمي من فريق Trinity Mall.",
+        en: "Commercial and administrative spaces start from 20 m². Availability, final area, prices and terms are set out in a formal proposal from the Trinity Mall team.",
       },
     ],
   },

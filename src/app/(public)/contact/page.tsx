@@ -29,13 +29,14 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const params = await searchParams;
   const value = (key: string) => typeof params[key] === "string" ? params[key] as string : "";
   const intentValue = value("intent");
-  const intent: EnquiryContext["intent"] = ["buy", "rent", "corporate"].includes(intentValue)
-    ? intentValue as EnquiryContext["intent"]
+  const normalizedIntent = intentValue === "purchase" ? "buy" : intentValue;
+  const intent: EnquiryContext["intent"] = ["buy", "rent", "corporate"].includes(normalizedIntent)
+    ? normalizedIntent as EnquiryContext["intent"]
     : undefined;
   const areaValue = value("area");
   const context: EnquiryContext = {
     intent,
-    activity: value("activity").slice(0, 200),
+    activity: (value("activity") || value("interest")).slice(0, 200),
     approximateArea: /^[1-9]\d{0,4}$/.test(areaValue) ? areaValue : "",
     sourcePage: value("source_page").startsWith("/") ? value("source_page").slice(0, 500) : "/contact",
     sourceSection: value("section").slice(0, 100) || "contact-form",
