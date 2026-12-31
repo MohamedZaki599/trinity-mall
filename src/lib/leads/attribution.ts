@@ -91,7 +91,7 @@ export function normalizeLeadAttribution(raw: Record<string, unknown>): LeadAttr
   };
 }
 
-function hasUtm(attribution: LandingAttribution): boolean {
+export function hasTrackedUtm(attribution: LandingAttribution): boolean {
   return Boolean(
     attribution.utmSource || attribution.utmMedium || attribution.utmCampaign ||
     attribution.utmContent || attribution.utmTerm,
@@ -115,7 +115,7 @@ function captureFromLocation(): StoredLandingAttribution {
   if (early && typeof early === "object" && !Array.isArray(early)) {
     const raw = early as Record<string, unknown>;
     const earlyAttribution = normalizeLandingAttribution(raw);
-    if (hasUtm(earlyAttribution)) {
+    if (hasTrackedUtm(earlyAttribution)) {
       const capturedAt = typeof raw.capturedAt === "number" && Number.isFinite(raw.capturedAt)
         ? Math.min(raw.capturedAt, now)
         : now;
@@ -164,7 +164,7 @@ export function getOrCaptureLandingAttribution(): LandingAttribution {
     const saved = window.sessionStorage.getItem(STORAGE_KEY);
     const previous = saved ? readStoredAttribution(saved, Date.now()) : null;
     // Preserve an existing tracked touch; replace an untracked first page only when UTMs arrive.
-    const selected = previous && (hasUtm(previous.attribution) || !hasUtm(current.attribution))
+    const selected = previous && (hasTrackedUtm(previous.attribution) || !hasTrackedUtm(current.attribution))
       ? previous
       : current;
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(selected));

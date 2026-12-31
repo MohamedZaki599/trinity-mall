@@ -1,6 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth/types";
 import { createHash } from "node:crypto";
+import {
+  decideFirstTouchCookie,
+  FIRST_TOUCH_COOKIE_MAX_AGE,
+  FIRST_TOUCH_COOKIE_NAME,
+  firstTouchFromRequest,
+  isPublicAttributionPath,
+} from "@/lib/leads/attribution-cookie";
 
 const legacySampleUnitSlugs = new Set([
   "sample-retail-frontage",
@@ -53,14 +60,43 @@ function detailUnavailable(status: 404 | 503) {
   });
 }
 
+function withFirstTouchCookie(request: NextRequest, response: NextResponse, includeLegacyUnit = false) {
+  const pathname = request.nextUrl.pathname;
+  const legacyUnit = includeLegacyUnit && pathname.startsWith("/units/");
+  if ((!isPublicAttributionPath(pathname) && !legacyUnit) || !["GET", "HEAD"].includes(request.method)) {
+    return response;
+  }
+
+  const incoming = firstTouchFromRequest(request.nextUrl, request.headers.get("referer"));
+  const existing = request.cookies.get(FIRST_TOUCH_COOKIE_NAME)?.value;
+  const decision = decideFirstTouchCookie(existing, incoming);
+  if (decision.kind === "set") {
+    response.cookies.set({
+      name: FIRST_TOUCH_COOKIE_NAME,
+      value: decision.value,
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: FIRST_TOUCH_COOKIE_MAX_AGE,
+    });
+  }
+  return response;
+}
+
 // Pages and actions still independently check the session and object scope.
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  if (pathname.startsWith("/api/") || pathname.startsWith("/_next/") ||
+      pathname.startsWith("/assets/") || pathname.startsWith("/scripts/") || /\.[^/]+$/.test(pathname)) {
+    return NextResponse.next();
+  }
+
   if (pathname.startsWith("/units/")) {
     const slug = pathname.slice("/units/".length);
     if (legacySampleUnitSlugs.has(slug)) {
-      return NextResponse.redirect(new URL("/units", request.url));
+      return withFirstTouchCookie(request, NextResponse.redirect(new URL("/units", request.url)), true);
     }
     if (!legacySampleUnitSlugs.has(slug)) {
       return new NextResponse(notFoundHtml, {
@@ -69,6 +105,8 @@ export async function proxy(request: NextRequest) {
       });
     }
   }
+
+  if (isPublicAttributionPath(pathname)) return withFirstTouchCookie(request, NextResponse.next());
 
   if (pathname.startsWith("/admin/login")) return NextResponse.next();
 
@@ -97,5 +135,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/units/:slug"],
+  matcher: ["/", "/units", "/units/:path*", "/corporate-partners", "/contact", "/privacy", "/terms", "/admin/:path*"],
 };
