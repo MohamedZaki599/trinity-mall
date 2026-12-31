@@ -4,11 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { FaEnvelope, FaFacebookF, FaGlobe, FaMapMarkerAlt, FaPhone, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
-import { publishedLocation, unverifiedContact } from "@/content/project";
+import { publishedLocation, unverifiedContact, whatsappEnquiryMessage } from "@/content/project";
 
 const WHATSAPP_URL =
   `https://wa.me/${unverifiedContact.whatsappPhone}?text=` +
-  encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية");
+  encodeURIComponent(whatsappEnquiryMessage);
 
 export function SiteFooter() {
   const { tr } = useLanguage();
@@ -28,12 +28,7 @@ export function SiteFooter() {
               style={{ width: "auto", height: "48px" }}
             />
           </Link>
-          <p className="footer-desc">
-            {tr(
-              "وحدات تجارية وإدارية في قلب أسيوط الجديدة أمام إدارة المرور مباشرة — استلام فوري: توقّع وابدأ تجهيز محلك فوراً، مقدم 50٪ والباقي على سنتين.",
-              "Commercial and administrative spaces in New Assiut City, opposite the Traffic Department.",
-            )}
-          </p>
+          <p className="footer-desc">{tr("مساحات تجارية وإدارية تبدأ من 20 م². الافتتاح 1 يونيو 2027.", "Commercial and administrative spaces from 20 m². Opening 1 June 2027.")}</p>
 
           <ul className="footer-contact-list">
             <li>
@@ -84,6 +79,7 @@ export function SiteFooter() {
               <span>{publishedLocation}</span>
             </div>
           </div>
+          <p className="map-preview-label">{tr("معاينة بصرية للموقع — افتح رابط الاتجاهات للتحقق من المكان", "Visual location preview. Open directions to verify the place.")}</p>
           <a
             className="footer-map-link"
             href={unverifiedContact.googleMapsUrl}

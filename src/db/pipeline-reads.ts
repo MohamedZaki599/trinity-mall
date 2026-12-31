@@ -5,6 +5,7 @@ import { authorizedActor, leadIsVisible, permits, type CrmIdentity } from "@/db/
 import { effectiveStage } from "@/db/pipeline-sql";
 import { isKey, sources, stages, unitTypes, type PipelineStage, type UnitType } from "@/lib/leads/pipeline";
 import { normalizeEgyptianPhone } from "@/lib/validation/enquiry";
+import type { LeadAttribution } from "@/lib/leads/attribution";
 import { z } from "zod";
 
 export type LeadRow = {
@@ -187,6 +188,7 @@ export type HistoryEntry = {
 export type LeadDetail = LeadRow & {
   email: string | null; area: number | null; budget: string | null; timeframe: string | null;
   message: string | null; business: string | null; intake: "manual" | "website" | "legacy";
+  attribution: LeadAttribution | null;
   legacyStatus: string; updatedAt: string | null; createdBy: string | null; duplicate: boolean;
   history: HistoryEntry[]; moreHistory: boolean;
 };
@@ -201,7 +203,7 @@ export async function readLeadDetail(hash: string, id: string, page: number) {
     )
     select lead.id, lead.name, lead.phone_e164 as phone, lead.email, lead.category, lead.business,
       lead.unit_type as "unitType", lead.area_sqm as area, lead.budget_egp::text as budget,
-      lead.purchase_timeframe as timeframe, lead.message, lead.source,
+      lead.purchase_timeframe as timeframe, lead.message, lead.source, lead.attribution,
       case when lead.manual_created_by is not null then 'manual'
         when lead.submission_operation_id is not null then 'website' else 'legacy' end as intake,
       ${effectiveStage(sql`lead.sales_stage`, sql`lead.status`)} as status, lead.status as "legacyStatus",

@@ -1,9 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { units } from "@/content/project";
 import { SESSION_COOKIE } from "@/lib/auth/types";
 import { createHash } from "node:crypto";
 
-const unitSlugs = new Set(units.map((unit) => unit.slug));
+const legacySampleUnitSlugs = new Set([
+  "sample-retail-frontage",
+  "sample-food-beverage-space",
+  "sample-administrative-suite",
+  "sample-corporate-office",
+]);
 
 const notFoundHtml = `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -55,13 +59,15 @@ export async function proxy(request: NextRequest) {
 
   if (pathname.startsWith("/units/")) {
     const slug = pathname.slice("/units/".length);
-    if (!unitSlugs.has(slug)) {
+    if (legacySampleUnitSlugs.has(slug)) {
+      return NextResponse.redirect(new URL("/units", request.url));
+    }
+    if (!legacySampleUnitSlugs.has(slug)) {
       return new NextResponse(notFoundHtml, {
         status: 404,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
     }
-    return NextResponse.next();
   }
 
   if (pathname.startsWith("/admin/login")) return NextResponse.next();

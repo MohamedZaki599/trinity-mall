@@ -3,6 +3,7 @@ import "../globals.css";
 import "../overrides.css";
 import "../production.css";
 import { FloatingWhatsApp } from "@/components/floating-whatsapp";
+import { AttributionRecorder } from "@/components/attribution-recorder";
 import { LanguageProvider } from "@/components/language-provider";
 import { MetaPixel } from "@/components/meta-pixel";
 import { siteUrl } from "@/lib/env";
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     template: "%s | Trinity Mall",
   },
   description:
-    "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور، مع مسار مخصص للبنوك والشركات. مقدم 50٪ والباقي على سنتين — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.",
+    "Trinity Mall في أسيوط الجديدة أمام إدارة المرور. مساحات تجارية وإدارية تبدأ من 20 م². الافتتاح 1 يونيو 2027، والتسليم هيكل مفتوح لتجهيز كل علامة هويتها.",
   icons: {
     icon: "/brand/favicon.png",
     shortcut: "/brand/favicon.png",
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
     siteName: "Trinity Mall",
     title: "Trinity Mall | وحدات تجارية وإدارية في أسيوط الجديدة",
     description:
-      "مساحات تجارية وإدارية للبيع والتأجير في Trinity Mall بمدينة أسيوط الجديدة أمام إدارة المرور. مقدم 50٪ والباقي على سنتين — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.",
+      "Trinity Mall في أسيوط الجديدة أمام إدارة المرور. مساحات تجارية وإدارية تبدأ من 20 م². الافتتاح 1 يونيو 2027.",
     url: "/",
     locale: "ar_EG",
     images: [
@@ -51,13 +52,13 @@ export const metadata: Metadata = {
 
 const jsonLd = {
   "@context": "https://schema.org",
-  "@type": ["ShoppingCenter", "LocalBusiness"],
+  "@type": "ShoppingCenter",
   name: "Trinity Mall",
   url: "https://www.trinity-mall.shop",
   image: "https://www.trinity-mall.shop/brand/opengraph.jpg",
   logo: "https://www.trinity-mall.shop/brand/logo.png",
   telephone: ["+201134193688", "+201222373445"],
-  email: "trinitymall.asyut@gmail.com",
+  email: "info@trinity-mall.shop",
   address: {
     "@type": "PostalAddress",
     streetAddress: "أسيوط الجديدة، أمام إدارة المرور مباشرة",
@@ -65,24 +66,8 @@ const jsonLd = {
     addressRegion: "Assiut Governorate",
     addressCountry: "EG",
   },
-  openingHoursSpecification: [
-    {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday",
-      ],
-      opens: "10:00",
-      closes: "24:00",
-    },
-  ],
   openingDate: "2027-06-01",
-  hasMap: "https://maps.app.goo.gl/Z7hfwpeZk1fnKsX27",
+  hasMap: "https://maps.google.com/?cid=13423641695619682595",
   sameAs: [
     "https://www.facebook.com/trinity.mall.new.asyut",
   ],
@@ -100,6 +85,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           تخطَّ إلى المحتوى
         </a>
         <LanguageProvider>
+          <AttributionRecorder />
           {children}
           <FloatingWhatsApp />
         </LanguageProvider>

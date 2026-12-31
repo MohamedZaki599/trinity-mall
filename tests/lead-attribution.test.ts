@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { afterEach, test } from "node:test";
+import { normalizeLeadAttribution, normalizeLandingAttribution, getOrCaptureLandingAttribution } from "../src/lib/leads/attribution";
+import { parseEnquiryInput } from "../src/lib/validation/enquiry";
+
+const originalWindow = globalThis.window;
+const originalDocument = globalThis.document;
+
+afterEach(() => {
+  Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: originalDocument });
+});
+
+test("captures landing UTMs once and preserves them after navigation", () => {
+  const values = new Map<string, string>();
+  const location = {
+    pathname: "/units",
+    search: "?utm_source=search&utm_medium=cpc&utm_campaign=winter&utm_content=tile&utm_term=mall",
+  };
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      location,
+      sessionStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+      },
+    },
+  });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { referrer: "https://example.test/campaign?customer=omit" } });
+
+  const first = getOrCaptureLandingAttribution();
+  location.pathname = "/contact";
+  location.search = "";
+  const later = getOrCaptureLandingAttribution();
+
+  assert.equal(first.utmSource, "search");
+  assert.equal(first.utmCampaign, "winter");
+  assert.equal(first.landingPage, "/units");
+  assert.equal(first.referrer, "https://example.test/campaign");
+  assert.deepEqual(later, first);
+});
+
+test("limits attribution lengths and rejects unsafe page or referrer values", () => {
+  const attribution = normalizeLeadAttribution({
+    utmSource: "s".repeat(140),
+    utmCampaign: "c".repeat(180),
+    landingPage: "//outside.example/path",
+    referrer: "https://user:pass@example.test/path?private=value",
+    intent: "admin",
+    activity: "a".repeat(240),
+    sourcePage: "/units",
+    sourceSection: "x".repeat(120),
+  });
+
+  assert.equal(attribution.utmSource?.length, 100);
+  assert.equal(attribution.utmCampaign?.length, 150);
+  assert.equal(attribution.activity?.length, 200);
+  assert.equal(attribution.sourceSection?.length, 100);
+  assert.equal(attribution.landingPage, null);
+  assert.equal(attribution.referrer, null);
+  assert.equal(attribution.intent, "general");
+  assert.equal(attribution.sourcePage, "/units");
+});
+
+test("accepts a safe referrer without its query string", () => {
+  const attribution = normalizeLandingAttribution({
+    referrer: "https://publisher.example/article?email=private#section",
+  });
+  assert.equal(attribution.referrer, "https://publisher.example/article");
+});
+
+test("allows an enquiry without UTM values", () => {
+  const attribution = normalizeLeadAttribution({
+    intent: "buy",
+    activity: "Retail",
+    sourcePage: "/",
+    sourceSection: "homepage-buy",
+  });
+  assert.equal(attribution.utmSource, null);
+  assert.equal(attribution.utmCampaign, null);
+  assert.equal(attribution.intent, "buy");
+  assert.equal(attribution.sourcePage, "/");
+});
+
+test("rejects oversized activity values at the enquiry boundary", () => {
+  const result = parseEnquiryInput({
+    name: "Test User",
+    phone: "01134193688",
+    email: "",
+    category: "corporate",
+    business: "a".repeat(201),
+    area: "80",
+    message: "",
+    locale: "ar",
+    consent: "on",
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.equal(result.fields.business, "INVALID_BUSINESS");
+});
+
+test("stores attribution as an optional JSONB field and exposes it in CRM detail", async () => {
+  const migration = await readFile("drizzle/0011_faithful_sprite.sql", "utf8");
+  const schema = await readFile("src/db/schema.ts", "utf8");
+  const reads = await readFile("src/db/pipeline-reads.ts", "utf8");
+  const detail = await readFile("src/components/admin/lead-detail.tsx", "utf8");
+  const form = await readFile("src/components/enquiry-form.tsx", "utf8");
+  assert.match(migration, /ADD COLUMN "attribution" jsonb/);
+  assert.match(schema, /attribution: jsonb\("attribution"\)/);
+  assert.match(reads, /lead\.attribution/);
+  assert.match(detail, /lead\.attribution\?\.utmCampaign/);
+  assert.match(form, /<Link href="\/privacy">/);
+  assert.match(form, /name="utm_campaign"/);
+});
+
+test("keeps legal copy in draft, uses the production sitemap host and exact map place", async () => {
+  const legal = await readFile("src/content/legal.ts", "utf8");
+  const sitemap = await readFile("src/app/sitemap.ts", "utf8");
+  const project = await readFile("src/content/project.ts", "utf8");
+  assert.match(legal, /initial operational draft currently under final legal review/);
+  assert.doesNotMatch(legal, /sample data for illustration only|بيانات تجريبية للتوضيح فقط/i);
+  assert.match(sitemap, /https:\/\/www\.trinity-mall\.shop/);
+  assert.doesNotMatch(sitemap, /siteUrl/);
+  assert.match(project, /https:\/\/maps\.google\.com\/\?cid=13423641695619682595/);
+});

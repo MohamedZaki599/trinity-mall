@@ -17,11 +17,11 @@ import { Reveal } from "@/components/reveal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { useLanguage } from "@/components/language-provider";
-import { publishedLocation, unverifiedContact } from "@/content/project";
+import { publishedLocation, unverifiedContact, whatsappEnquiryMessage } from "@/content/project";
 
 const WHATSAPP_URL =
   `https://wa.me/${unverifiedContact.whatsappPhone}?text=` +
-  encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية");
+  encodeURIComponent(whatsappEnquiryMessage);
 
 const sectors = [
   {
@@ -32,30 +32,30 @@ const sectors = [
   {
     icon: FaBroadcastTower,
     title: "شركات الاتصالات والخدمات",
-    desc: "مراكز خدمة عملاء ومنافذ بيع في موقع حيوي سهل الوصول يومياً.",
+    desc: "أرسل احتياج شركتك ونوع الخدمات والمساحة التقريبية.",
   },
   {
     icon: FaCar,
     title: "معارض السيارات والتوكيلات الكبرى",
-    desc: "مساحات مفتوحة قابلة للتخصيص بالكامل لتناسب عرض السيارات والوكالات.",
+    desc: "شاركنا نوع المعرض ومتطلبات النشاط والمساحة التقريبية.",
   },
   {
     icon: FaStore,
     title: "العلامات التجارية والتجزئة",
-    desc: "محلات ملابس، صيدليات، سوبر ماركت، وحلويات بمساحات تبدأ من 20 متر.",
+    desc: "محلات وعلامات تجارية بمساحات تبدأ من 20 م²، وفق المخطط المعتمد ومتطلبات النشاط.",
   },
   {
     icon: FaCoffee,
     title: "المطاعم والكافيهات",
-    desc: "وحدات تجارية بمساحات مختلفة — الوحدات تُسلَّم هيكلاً مفتوحاً جاهزاً لتجهيز كل براند بهويته، بنقاط كهرباء ومياه وصرف شغالة وواجهات زجاجية — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.",
+    desc: "التسليم هيكل مفتوح لتجهيز كل علامة هويتها. الواجهات الزجاجية مركبة في بعض الأدوار، والزجاج المتبقي موجود بالموقع لاستكمال الأعمال.",
   },
 ];
 
 const approvedHighlights = [
-  "الأرض بمساحة 1,958 متر، ومساحة الدور 1,250 متر",
-  "التكوين: بدروم + دور أرضي + 3 أدوار + روف (ملعب بادل وكيدز إريا قريباً)",
-  "الوحدات تُسلَّم هيكلاً مفتوحاً جاهزاً لتجهيز كل براند بهويته، بنقاط كهرباء ومياه وصرف شغالة وواجهات زجاجية — استلام فوري: توقّع وابدأ تجهيز محلك فوراً",
-  "مساحات تجارية وإدارية تبدأ من 20 متر",
+  "مساحات تجارية وإدارية تبدأ من 20 م²، وفق متطلبات النشاط والمخطط المعتمد",
+  "التسليم هيكل مفتوح، وكل علامة تجهّز وحدتها بهويتها",
+  "الواجهات الزجاجية مركبة في بعض الأدوار، والزجاج المتبقي موجود بالموقع لاستكمال الأعمال",
+  "استلام فوري يعني التوقيع وبدء تجهيز الوحدة",
   "مقدم 50٪ والباقي على سنتين",
 ];
 
@@ -73,7 +73,7 @@ const steps = [
   {
     num: "03",
     title: "اتفاق وتعاقد",
-    desc: "إتمام التعاقد وفق خطة السداد: مقدم 50٪ والباقي على سنتين — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.",
+    desc: "إتمام التعاقد وفق خطة السداد: مقدم 50٪ والباقي على سنتين. استلام فوري يعني التوقيع وبدء تجهيز الوحدة.",
   },
 ];
 
@@ -92,10 +92,10 @@ export default function CorporatePartners() {
             </h1>
             <p className="corp-hero-lead">
               موقع مباشر أمام إدارة المرور في أسيوط الجديدة، بوحدات تجارية وإدارية بمساحات مختلفة تبدأ من 20 متر.
-              الوحدات تُسلَّم هيكلاً مفتوحاً جاهزاً لتجهيز كل براند بهويته، بنقاط كهرباء ومياه وصرف شغالة وواجهات زجاجية — استلام فوري: توقّع وابدأ تجهيز محلك فوراً.
+              المساحات تبدأ من 20 م²، وفق المخطط المعتمد ومتطلبات النشاط. التسليم هيكل مفتوح لتجهيز كل علامة هويتها.
             </p>
             <div className="corp-hero-actions">
-              <Link className="button button-gold" href="/contact">
+              <Link className="button button-gold" href="/contact?intent=corporate&activity=خدمات+شركات&source_page=/corporate-partners&section=corporate-hero">
                 <span>ابدأ استفسارك</span>
                 <FaArrowLeft size={13} aria-hidden="true" />
               </Link>
@@ -120,8 +120,8 @@ export default function CorporatePartners() {
               <ul>
                 <li>الموقع: {publishedLocation}</li>
                 <li>الافتتاح الرسمي: {unverifiedContact.openingDateAr}</li>
-                <li>مواعيد العمل: {unverifiedContact.workingHoursAr}</li>
-                <li>الاستلام: استلام فوري — توقّع وابدأ تجهيز محلك فوراً (هيكل مفتوح بنقاط كهرباء ومياه وصرف شغالة وواجهات زجاجية)</li>
+                <li>التسليم: هيكل مفتوح لتجهيز كل علامة هويتها</li>
+                <li>الواجهات الزجاجية مركبة في بعض الأدوار، والزجاج المتبقي موجود بالموقع لاستكمال الأعمال</li>
               </ul>
             </aside>
           </Reveal>
@@ -154,7 +154,7 @@ export default function CorporatePartners() {
           <Reveal>
             <div className="corp-section-head">
               <p className="kicker">لماذا <span dir="ltr">Trinity Mall</span></p>
-              <h2>مواصفات حقيقية جاهزة للمعاينة الفورية</h2>
+              <h2>معلومات المشروع ومسارات الاهتمام</h2>
             </div>
           </Reveal>
           <div className="corp-why-grid">
@@ -189,7 +189,7 @@ export default function CorporatePartners() {
           <div>
             <p className="kicker">تنسيق زيارة ومعاينة</p>
             <h2>احجز معاينة لمقر شركتك في أسيوط الجديدة</h2>
-            <p>{unverifiedContact.paymentTermsAr}</p>
+            <p>مقدم 50٪ والباقي على سنتين.</p>
           </div>
           <div className="corp-cta-buttons">
             <a className="button button-outline" href={`tel:${unverifiedContact.primaryPhoneTel}`}>
@@ -205,7 +205,7 @@ export default function CorporatePartners() {
               <FaWhatsapp size={16} aria-hidden="true" />
               <span>{tr("واتساب مباشر", "WhatsApp")}</span>
             </a>
-            <Link className="button button-gold" href="/contact">
+            <Link className="button button-gold" href="/contact?intent=corporate&activity=خدمات+شركات&source_page=/corporate-partners&section=corporate-cta">
               <span>ابدأ استفسارك</span>
               <FaArrowLeft size={13} aria-hidden="true" />
             </Link>

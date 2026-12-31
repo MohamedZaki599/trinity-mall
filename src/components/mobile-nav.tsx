@@ -5,11 +5,11 @@ import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { FaBars, FaEnvelope, FaFacebookF, FaPhone, FaTimes, FaWhatsapp } from "react-icons/fa";
 import { useLanguage } from "@/components/language-provider";
-import { unverifiedContact } from "@/content/project";
+import { unverifiedContact, whatsappEnquiryMessage } from "@/content/project";
 
 const WHATSAPP_URL =
   `https://wa.me/${unverifiedContact.whatsappPhone}?text=` +
-  encodeURIComponent("مرحباً، أريد الاستفسار عن وحدات ترينتي مول التجارية");
+  encodeURIComponent(whatsappEnquiryMessage);
 
 export function MobileNav() {
   const { tr } = useLanguage();

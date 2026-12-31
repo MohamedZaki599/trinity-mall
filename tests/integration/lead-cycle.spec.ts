@@ -30,30 +30,24 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-test.describe("saved language across document navigation", () => {
+test.describe("Arabic public experience", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("hydration never overwrites a saved language with the server default", async ({ page }) => {
+  test("keeps public pages Arabic when an older English preference exists", async ({ page }) => {
     await page.goto("/contact");
     await expect(page.locator('input[name="rendered_at"]')).toHaveValue(/^\d{13}$/);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await page.evaluate(() => localStorage.setItem("trinity-locale", "en"));
-    await page.addInitScript(() => {
-      const setItem = Storage.prototype.setItem;
-      Storage.prototype.setItem = function (key, value) {
-        if (key === "trinity-locale" && value === "ar") {
-          document.documentElement.dataset.overwroteSavedEnglish = "true";
-        }
-        setItem.call(this, key, value);
-      };
-    });
     await page.reload();
-    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-    expect(await page.locator("html").getAttribute("data-overwrote-saved-english")).toBeNull();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.getByRole("button", { name: "English", exact: true })).toHaveCount(0);
     await page.goto("/units");
-    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.getByRole("heading", { name: "شاركنا بنشاطك واحتياجك." })).toBeVisible();
   });
 
-  test("the latest deliberate locale survives rapid navigation and reload", async ({ page }) => {
+  test("navigation keeps Arabic labels and form context", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => {
@@ -62,32 +56,45 @@ test.describe("saved language across document navigation", () => {
       }
     });
     await page.goto("/contact");
-    const html = page.locator("html");
     const timing = page.locator('input[name="rendered_at"]');
     await expect(timing).toHaveValue(/^\d{13}$/);
-    const timestamp = await timing.inputValue();
-    await page.getByRole("button", { name: "English", exact: true }).click();
-    await expect(html).toHaveAttribute("dir", "ltr");
-    await expect(timing).toHaveValue(timestamp);
-    await page.getByRole("button", { name: "العربية", exact: true }).click();
-    await expect(html).toHaveAttribute("dir", "rtl");
-    await expect(timing).toHaveValue(timestamp);
-    await page.getByRole("button", { name: "English", exact: true }).evaluate((button) => {
-      (button as HTMLButtonElement).click();
-      window.location.href = new URL("/units", window.location.href).href;
-    });
+    await expect(page.getByRole("button", { name: "English", exact: true })).toHaveCount(0);
+    await page.getByRole("link", { name: "استكشف المساحات", exact: true }).first().click();
     await expect(page).toHaveURL(/\/units$/);
-    await expect(html).toHaveAttribute("lang", "en");
-    await page.reload();
-    await expect(html).toHaveAttribute("dir", "ltr");
-    await page.getByRole("link", { name: "Contact", exact: true }).first().click();
-    await expect(page).toHaveURL(/\/contact$/);
+    await page.getByRole("link", { name: "شراء", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/contact(?:\?.*)?$/);
     await expect(timing).toHaveValue(/^\d{13}$/);
-    await page.getByRole("button", { name: "العربية", exact: true }).click();
+    await expect(page.locator('select[name="category"]')).toHaveValue("buy");
     await page.reload();
-    await expect(html).toHaveAttribute("lang", "ar");
-    await expect(html).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     expect(errors).toEqual([]);
+  });
+
+  test("preselects activity and intent for all unit enquiry paths", async ({ page }) => {
+    const cards = page.locator(".interest-card");
+    const activities = ["بنوك وخدمات شركات", "تجزئة وعلامة تجارية", "مطعم أو كافيه", "مكتب إداري"];
+    const paths = [
+      { label: "شراء", category: "buy" },
+      { label: "تأجير", category: "lease" },
+      { label: "استفسار مؤسسي", category: "corporate" },
+    ];
+
+    for (let index = 0; index < activities.length; index += 1) {
+      for (const path of paths) {
+        await page.goto("/units");
+        await cards.nth(index).getByRole("link", { name: path.label, exact: true }).click();
+        const form = page.locator("form.enquiry-form");
+        await expect(form.locator('[name="category"]')).toHaveValue(path.category);
+        await expect(form.locator('[name="business"]')).toHaveValue(activities[index]);
+      }
+    }
+
+    await page.goto("/contact?intent=purchase&interest=بنوك+وخدمات+شركات&area=40");
+    const legacyForm = page.locator("form.enquiry-form");
+    await expect(legacyForm.locator('[name="category"]')).toHaveValue("buy");
+    await expect(legacyForm.locator('[name="business"]')).toHaveValue("بنوك وخدمات شركات");
+    await expect(legacyForm.locator('[name="area"]')).toHaveValue("40");
   });
 });
 
@@ -113,14 +120,111 @@ async function capturedMail(page: Page) {
   return response.json();
 }
 
+test("retains landing attribution through unit interest routing and displays it in CRM", async ({ page, context }) => {
+  const pool = new Pool(leadTestDatabase);
+  try {
+    await context.setExtraHTTPHeaders({ "x-forwarded-for": "192.0.2.232" });
+    await page.goto(`${leadTestAppUrl}/?utm_source=package1&utm_medium=preview&utm_campaign=trust-check&utm_content=interest-card&utm_term=retail`);
+    await expect(page.locator('input[name="utm_source"]')).toHaveValue("package1");
+    await page.goto("/units");
+    await page.getByRole("link", { name: "تأجير", exact: true }).first().click();
+    await expect(page).toHaveURL(/intent=rent/);
+    const form = page.locator("form.enquiry-form");
+    await expect(form.locator('[name="category"]')).toHaveValue("lease");
+    await expect(form.locator('[name="business"]')).toHaveValue("بنوك وخدمات شركات");
+    await form.locator('[name="name"]').fill("Synthetic Package 1 attribution lead");
+    await form.locator('[name="phone"]').fill("01012345789");
+    await form.locator('[name="area"]').fill("60");
+    await form.locator('[name="utm_campaign"]').fill("c".repeat(180));
+    await form.locator('[name="consent"]').check();
+    const operation = await form.locator('[name="operation_id"]').inputValue();
+    await expect.poll(async () => Date.now() - Number(await form.locator('[name="rendered_at"]').inputValue()))
+      .toBeGreaterThan(2000);
+    await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
+    await expect(form.locator(".form-success")).toContainText("تم استلام استفسارك");
+
+    const [lead] = (await pool.query(
+      "select id, category, business, area_sqm, attribution from enquiries where submission_operation_id = $1",
+      [operation],
+    )).rows;
+    expect(lead).toMatchObject({
+      category: "lease",
+      business: "بنوك وخدمات شركات",
+      area_sqm: 60,
+      attribution: {
+        utmSource: "package1",
+        utmMedium: "preview",
+        utmCampaign: "c".repeat(150),
+        utmContent: "interest-card",
+        utmTerm: "retail",
+        landingPage: "/",
+        intent: "rent",
+        activity: "بنوك وخدمات شركات",
+        sourcePage: "/units",
+        sourceSection: "units-banks",
+      },
+    });
+
+    await signIn(page);
+    await page.goto(`/admin/leads/${lead.id}`);
+    await page.locator("details.crm-more-facts summary").click();
+    await expect(page.locator(".crm-more-facts")).toContainText("trust-check");
+    await expect(page.locator(".crm-more-facts")).toContainText("/units");
+    await expect(page.locator(".crm-more-facts")).toContainText("بنوك وخدمات شركات");
+    await expect(page.locator(".crm-more-facts")).toContainText("60 m²");
+
+    const oldUnit = await page.goto("/units/sample-retail-frontage");
+    expect(oldUnit?.status()).toBe(307);
+    await expect(page).toHaveURL(/\/units$/);
+  } finally {
+    await pool.end();
+  }
+});
+
+test("enquiries without UTMs remain valid and store empty attribution fields", async ({ page, context }) => {
+  const pool = new Pool(leadTestDatabase);
+  try {
+    await context.setExtraHTTPHeaders({ "x-forwarded-for": "192.0.2.233" });
+    await page.goto("/contact?intent=buy&activity=Retail&source_page=%2F&section=homepage-buy");
+    const form = page.locator("form.enquiry-form");
+    await expect(form.locator('[name="category"]')).toHaveValue("buy");
+    await expect(form.locator('[name="business"]')).toHaveValue("Retail");
+    await form.locator('[name="name"]').fill("Synthetic Package 1 no UTM lead");
+    await form.locator('[name="phone"]').fill("01012345790");
+    await form.locator('[name="consent"]').check();
+    const operation = await form.locator('[name="operation_id"]').inputValue();
+    await expect.poll(async () => Date.now() - Number(await form.locator('[name="rendered_at"]').inputValue()))
+      .toBeGreaterThan(2000);
+    await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
+    await expect(form.locator(".form-success")).toContainText("تم استلام استفسارك");
+    const [lead] = (await pool.query(
+      "select attribution from enquiries where submission_operation_id = $1",
+      [operation],
+    )).rows;
+    expect(lead.attribution).toMatchObject({
+      utmSource: null,
+      utmMedium: null,
+      utmCampaign: null,
+      utmContent: null,
+      utmTerm: null,
+      intent: "buy",
+      activity: "Retail",
+      sourcePage: "/",
+      sourceSection: "homepage-buy",
+    });
+  } finally {
+    await pool.end();
+  }
+});
+
 test("public enquiry, local email and authorized follow-up", async ({ page, context }) => {
   const pool = new Pool(leadTestDatabase);
   try {
     await test.step("01 Public contact form retains its render timestamp and confirms submission", async () => {
       await page.goto(`${leadTestAppUrl}/contact`);
-      await page.getByLabel("Full name").fill(name);
-      await page.getByLabel("Phone number").fill("01012345678");
-      await page.getByLabel("What are you looking for?").selectOption("buy");
+      await page.getByLabel("الاسم الكامل").fill(name);
+      await page.getByLabel("رقم الهاتف").fill("01012345678");
+      await page.getByLabel("ما الذي تبحث عنه؟").selectOption("buy");
       await page.locator('input[name="consent"]').check();
       const renderedAt = page.locator('input[name="rendered_at"]');
       const timestamp = Number(await renderedAt.inputValue());
@@ -128,8 +232,8 @@ test("public enquiry, local email and authorized follow-up", async ({ page, cont
       if (timestamp > 0) {
         await expect.poll(() => Date.now() - timestamp).toBeGreaterThan(2000);
       }
-      await page.getByRole("button", { name: "Send enquiry" }).click();
-      await expect(page.getByRole("status")).toContainText("Your enquiry was received");
+      await page.getByRole("button", { name: "أرسل الاستفسار" }).click();
+      await expect(page.getByRole("status")).toContainText("تم استلام استفسارك");
     });
 
     const id = await test.step("02 One normalized lead persists with consent and initial status", async () => {
@@ -138,7 +242,7 @@ test("public enquiry, local email and authorized follow-up", async ({ page, cont
         [phone],
       );
       expect(result.rows).toEqual([expect.objectContaining({
-        name, source: "website", status: "new", locale: "en", category: "buy",
+        name, source: "website", status: "new", locale: "ar", category: "buy",
         consent_at: expect.any(Date), consent_policy_version: expect.stringMatching(/\S/),
       })]);
       return result.rows[0].id as string;
@@ -149,7 +253,7 @@ test("public enquiry, local email and authorized follow-up", async ({ page, cont
         "select actor, to_status, metadata from audit_events where enquiry_id = $1 and action = 'enquiry.created'",
         [id],
       );
-      expect(result.rows).toEqual([{ actor: "visitor", to_status: "new", metadata: { source: "website", locale: "en" } }]);
+      expect(result.rows).toEqual([{ actor: "visitor", to_status: "new", metadata: { source: "website", locale: "ar" } }]);
     });
 
     await test.step("04 Loopback sink captures exactly one matching notification", async () => {
@@ -376,7 +480,7 @@ test.describe("Arabic form and dashboard", () => {
   });
 });
 
-test("saved English locale keeps the hydrated timestamp through validation and successful retry", async ({ page }) => {
+test("Arabic public form keeps the hydrated timestamp through validation and successful retry", async ({ page }) => {
   await page.addInitScript(() => {
     new MutationObserver(() => {
       const timing = document.querySelector<HTMLInputElement>('input[name="rendered_at"]');
@@ -387,27 +491,27 @@ test("saved English locale keeps the hydrated timestamp through validation and s
   page.on("pageerror", (error) => errors.push(error.message));
   const response = await page.goto(`${leadTestAppUrl}/contact`);
   expect(await response?.text()).toContain('<html lang="ar"');
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   const timing = page.locator('input[name="rendered_at"]');
   await expect(timing).toHaveValue(/^\d{13}$/);
   const timestamp = await timing.inputValue();
   await expect(timing).toHaveAttribute("data-first-timestamp", timestamp);
   const operation = page.locator('input[name="operation_id"]');
   const firstOperation = await operation.inputValue();
-  await page.getByLabel("Business activity").fill("Synthetic retained activity");
+  await page.getByLabel("طبيعة النشاط").fill("Synthetic retained activity");
   await expect.poll(() => Date.now() - Number(timestamp)).toBeGreaterThan(2000);
-  await page.getByRole("button", { name: "Send enquiry" }).click();
-  await expect(page.getByLabel("Full name")).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByText("Enter a valid name (at least two characters).")).toBeVisible();
+  await page.getByRole("button", { name: "أرسل الاستفسار" }).click();
+  await expect(page.getByLabel("الاسم الكامل")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("يرجى إدخال اسم صحيح (حرفان على الأقل).")).toBeVisible();
   await expect(timing).toHaveValue(timestamp);
   await expect(operation).toHaveValue(firstOperation);
-  await expect(page.getByLabel("Business activity")).toHaveValue("Synthetic retained activity");
-  await page.getByLabel("Full name").fill("Synthetic validation retry");
-  await page.getByLabel("Phone number").fill("01012345687");
-  await page.getByLabel("What are you looking for?").selectOption("buy");
+  await expect(page.getByLabel("طبيعة النشاط")).toHaveValue("Synthetic retained activity");
+  await page.getByLabel("الاسم الكامل").fill("Synthetic validation retry");
+  await page.getByLabel("رقم الهاتف").fill("01012345687");
+  await page.getByLabel("ما الذي تبحث عنه؟").selectOption("buy");
   await page.locator('input[name="consent"]').check();
-  await page.getByRole("button", { name: "Send enquiry" }).click();
-  await expect(page.getByRole("status")).toContainText("Your enquiry was received");
+  await page.getByRole("button", { name: "أرسل الاستفسار" }).click();
+  await expect(page.getByRole("status")).toContainText("تم استلام استفسارك");
   await expect(timing).toHaveCount(0);
   await page.reload();
   await expect(timing).toHaveValue(/^\d{13}$/);
@@ -427,9 +531,9 @@ for (const timestamp of ["missing", "malformed", "too fast", "too old"] as const
       // Missing and malformed values proceed to normal field validation.
       // A timed rejection must also block otherwise valid form data.
       if (timestamp === "too fast" || timestamp === "too old") {
-        await page.getByLabel("Full name").fill("Synthetic rejected timing");
-        await page.getByLabel("Phone number").fill("01012345688");
-        await page.getByLabel("What are you looking for?").selectOption("buy");
+        await page.getByLabel("الاسم الكامل").fill("Synthetic rejected timing");
+        await page.getByLabel("رقم الهاتف").fill("01012345688");
+        await page.getByLabel("ما الذي تبحث عنه؟").selectOption("buy");
         await page.locator('input[name="consent"]').check();
       }
       await timing.evaluate((input, value) => {
@@ -437,11 +541,11 @@ for (const timestamp of ["missing", "malformed", "too fast", "too old"] as const
         else if (value === "malformed") (input as HTMLInputElement).value = "invalid-time";
         else (input as HTMLInputElement).value = String(Date.now() - (value === "too old" ? 7_201_000 : 0));
       }, timestamp);
-      await page.getByRole("button", { name: "Send enquiry" }).click();
+      await page.getByRole("button", { name: "أرسل الاستفسار" }).click();
       if (timestamp === "missing" || timestamp === "malformed") {
-        await expect(page.getByLabel("Full name")).toHaveAttribute("aria-invalid", "true");
+        await expect(page.getByLabel("الاسم الكامل")).toHaveAttribute("aria-invalid", "true");
       } else {
-        await expect(page.locator("form.enquiry-form").getByRole("alert")).toContainText("We could not submit the form.");
+        await expect(page.locator("form.enquiry-form").getByRole("alert")).toContainText("تعذّر إرسال النموذج.");
       }
       expect(await count()).toBe(before);
     } finally {
@@ -603,7 +707,7 @@ test("three concurrent identical actions wait in PostgreSQL and commit one lead,
       await route.fulfill({ response: replies[0] });
     });
     try {
-      await form.getByRole("button", { name: "Send enquiry" }).click();
+      await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
       await expect.poll(async () => (await pool.query(
         `select count(*)::int as waiting from pg_stat_activity
          where datname = current_database() and wait_event_type = 'Lock'
@@ -613,7 +717,7 @@ test("three concurrent identical actions wait in PostgreSQL and commit one lead,
     } finally {
       await locker.query("rollback");
     }
-    await expect(page.locator(".form-success")).toContainText("Your enquiry was received");
+    await expect(page.locator(".form-success")).toContainText("تم استلام استفسارك");
     expect(await operationCounts(pool, operation)).toEqual({ leads: 1, audits: 1, notifications: 1 });
     expect((await pool.query(
       "select count from rate_limit_buckets where bucket_key = 'enquiry:phone:+201012345669'",
@@ -656,12 +760,12 @@ test("a database failure before lead insertion keeps the enquiry retryable", asy
     await context.setExtraHTTPHeaders({ "x-forwarded-for": "192.0.2.91" });
     const form = await fillSyntheticEnquiry(page, "Synthetic pre-write failure", "01012345661");
     const operation = await form.locator('[name="operation_id"]').inputValue();
-    const submit = form.getByRole("button", { name: "Send enquiry" });
+    const submit = form.getByRole("button", { name: "أرسل الاستفسار" });
     await pool.query(`alter table rate_limit_buckets add constraint phase2e_before_creation
       check (bucket_key <> 'enquiry:phone:+201012345661')`);
     try {
       await submit.click();
-      await expect(form.getByRole("alert")).toHaveText("Something went wrong. Please try again later.");
+      await expect(form.getByRole("alert")).toHaveText("حدث خطأ غير متوقع. حاول لاحقًا.");
       await expect(page.locator(".form-success")).toHaveCount(0);
       expect(await operationCounts(pool, operation)).toEqual({ leads: 0, audits: 0, notifications: 0 });
       await expect(form.locator('[name="operation_id"]')).toHaveValue(operation);
@@ -669,7 +773,7 @@ test("a database failure before lead insertion keeps the enquiry retryable", asy
       await pool.query("alter table rate_limit_buckets drop constraint phase2e_before_creation");
     }
     await submit.click();
-    await expect(page.locator(".form-success")).toContainText("Your enquiry was received");
+    await expect(page.locator(".form-success")).toContainText("تم استلام استفسارك");
     expect(await operationCounts(pool, operation)).toEqual({ leads: 1, audits: 1, notifications: 1 });
     await expect.poll(() => notificationCount(page, "Synthetic pre-write failure")).toBe(1);
   } finally {
@@ -722,7 +826,7 @@ test("concurrent distinct operations for the same contact each commit", async ({
     await locker.query("begin");
     await locker.query("lock table enquiries in share mode");
     try {
-      await Promise.all(forms.map((form) => form.getByRole("button", { name: "Send enquiry" }).click()));
+      await Promise.all(forms.map((form) => form.getByRole("button", { name: "أرسل الاستفسار" }).click()));
       await expect.poll(async () => (await pool.query(`
         select count(*)::int as waiting from pg_stat_activity
         where datname = current_database() and wait_event_type = 'Lock'
@@ -732,7 +836,7 @@ test("concurrent distinct operations for the same contact each commit", async ({
       await locker.query("rollback");
     }
     const start = performance.now();
-    await Promise.all([page, second].map((tab) => expect(tab.locator(".form-success")).toContainText("Your enquiry was received")));
+    await Promise.all([page, second].map((tab) => expect(tab.locator(".form-success")).toContainText("تم استلام استفسارك")));
     console.log(`Local paired enquiry lock release to both browser receipts: ${Math.round(performance.now() - start)} ms`);
     for (const key of keys) {
       expect(await operationCounts(pool, key)).toEqual({ leads: 1, audits: 1, notifications: 1 });
@@ -746,7 +850,7 @@ test("concurrent distinct operations for the same contact each commit", async ({
   }
 });
 
-test("lost response keeps the operation and draft, blocks double click and survives navigation without replay", async ({ page, context }) => {
+test("lost success response retries the same operation and shows success without duplicate side effects", async ({ page, context }) => {
   const pool = new Pool(leadTestDatabase);
   const fixtureName = "Synthetic interrupted request";
   const localPhone = "01012345668";
@@ -755,7 +859,6 @@ test("lost response keeps the operation and draft, blocks double click and survi
     const form = await fillSyntheticEnquiry(page, fixtureName, localPhone);
     const operation = form.locator('[name="operation_id"]');
     const savedOperation = await operation.inputValue();
-    const timestamp = await form.locator('[name="rendered_at"]').inputValue();
     let posts = 0;
     let release!: () => void;
     const hold = new Promise<void>((resolve) => { release = resolve; });
@@ -772,7 +875,7 @@ test("lost response keeps the operation and draft, blocks double click and survi
       }
     });
     try {
-      await form.getByRole("button", { name: "Send enquiry" }).evaluate((button) => {
+      await form.getByRole("button", { name: "أرسل الاستفسار" }).evaluate((button) => {
         const submit = button as HTMLButtonElement;
         submit.click();
         submit.click();
@@ -783,33 +886,13 @@ test("lost response keeps the operation and draft, blocks double click and survi
     } finally {
       release();
     }
-    await expect(form.getByRole("alert")).toHaveText("Something went wrong. Please try again later.");
-    await expect(form.locator('[name="name"]')).toHaveValue(fixtureName);
-    await expect(form.locator('[name="phone"]')).toHaveValue(localPhone);
-    await expect(form.locator('[name="consent"]')).toBeChecked();
-    await expect(operation).toHaveValue(savedOperation);
-    await page.getByRole("button", { name: "العربية", exact: true }).click();
-    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(form.locator('[name="rendered_at"]')).toHaveValue(timestamp);
-    await expect(operation).toHaveValue(savedOperation);
-    await page.goto("/units");
-    await page.goBack();
-    await expect(page).toHaveURL(/\/contact$/);
-    await expect(operation).toHaveValue(savedOperation);
-    await page.reload();
-    await expect(operation).toHaveValue(savedOperation);
-    await expect(form.locator('[name="name"]')).toHaveValue("");
-    await expect(form.locator('[name="rendered_at"]')).not.toHaveValue(timestamp);
-    expect(posts).toBe(1);
-    const restored = await fillSyntheticEnquiry(page, fixtureName, localPhone);
-    await expect(restored.locator('[name="operation_id"]')).toHaveValue(savedOperation);
-    await restored.getByRole("button", { name: "أرسل الاستفسار" }).click();
     await expect(page.locator(".form-success")).toContainText("تم استلام استفسارك");
-    expect(posts).toBe(2);
+    await expect.poll(() => posts).toBe(2);
+    expect(await page.evaluate(() => sessionStorage.getItem("trinity-enquiry-contact"))).toBeNull();
     expect(await operationCounts(pool, savedOperation)).toEqual({ leads: 1, audits: 1, notifications: 1 });
     await expect.poll(() => notificationCount(page, fixtureName)).toBe(1);
     expect((await pool.query("select locale from enquiries where submission_operation_id = $1", [savedOperation])).rows)
-      .toEqual([{ locale: "en" }]);
+      .toEqual([{ locale: "ar" }]);
   } finally {
     await pool.end();
   }
@@ -827,10 +910,10 @@ test("sequential retries compare normalized fields, reject conflicts and preserv
     const firstKey = await key.inputValue();
     await form.locator('[name="email"]').fill(customerEmail);
     await form.locator('[name="area"]').fill("45");
-    await form.getByRole("button", { name: "Send enquiry" }).click();
+    await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
     await expect(page.locator(".form-success")).toBeVisible();
     expect(await operationCounts(pool, firstKey)).toEqual({ leads: 1, audits: 1, notifications: 1 });
-    await page.getByRole("button", { name: "Start a new enquiry" }).click();
+    await page.getByRole("button", { name: "ابدأ استفسارًا جديدًا" }).click();
     await expect(key).not.toHaveValue(firstKey);
 
     // Restore the first attempt as an interrupted submission and retry with
@@ -840,7 +923,7 @@ test("sequential retries compare normalized fields, reject conflicts and preserv
     await expect(key).toHaveValue(firstKey);
     await form.locator('[name="email"]').fill(customerEmail);
     await form.locator('[name="area"]').fill("045");
-    await form.getByRole("button", { name: "Send enquiry" }).click();
+    await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
     await expect(page.locator(".form-success")).toBeVisible();
     expect(await operationCounts(pool, firstKey)).toEqual({ leads: 1, audits: 1, notifications: 1 });
     await expect.poll(() => notificationCount(page, fixtureName)).toBe(1);
@@ -849,7 +932,6 @@ test("sequential retries compare normalized fields, reject conflicts and preserv
     await fillSyntheticEnquiry(page, fixtureName, localPhone);
     await form.locator('[name="email"]').fill(customerEmail);
     await form.locator('[name="area"]').fill("46");
-    await page.getByRole("button", { name: "العربية", exact: true }).click();
     await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
     await expect(form.getByRole("alert")).toContainText("تختلف هذه التفاصيل");
     await expect(page.locator(".form-success")).toHaveCount(0);
@@ -894,8 +976,8 @@ for (const [label, invalid] of [["missing", ""], ["malformed", "not-a-uuid"], ["
         if (value) (element as HTMLInputElement).value = value;
         else element.removeAttribute("name");
       }, invalid);
-      await form.getByRole("button", { name: "Send enquiry" }).click();
-      await expect(form.getByRole("alert")).toHaveText("We could not start the submission. Reload the page and try again.");
+      await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
+      await expect(form.getByRole("alert")).toHaveText("تعذّر بدء الإرسال. أعد تحميل الصفحة وحاول مرة أخرى.");
       expect(await databaseCounts(pool)).toEqual(before);
       expect((await pool.query(
         "select 1 from rate_limit_buckets where bucket_key = 'enquiry:phone:+201012345665'",
@@ -920,11 +1002,10 @@ for (const failure of ["lead", "audit", "outbox"] as const) {
       const mailCount = (await capturedMail(page)).length;
       await pool.query(`alter table ${table} add constraint phase2b_injected_failure check (${check}) not valid`);
       const form = await fillSyntheticEnquiry(page, "Synthetic transaction failure", localPhone);
-      if (failure === "audit") await page.getByRole("button", { name: "العربية", exact: true }).click();
-      await form.getByRole("button", { name: /Send enquiry|أرسل الاستفسار/ }).click();
+      await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
       await expect(form.getByRole("alert")).toHaveText(failure === "audit"
         ? "حدث خطأ غير متوقع. حاول لاحقًا."
-        : "Something went wrong. Please try again later.");
+        : "حدث خطأ غير متوقع. حاول لاحقًا.");
       await expect(page.locator(".form-success")).toHaveCount(0);
       expect(await databaseCounts(pool)).toEqual(before);
       expect((await pool.query(
@@ -947,7 +1028,6 @@ test("Arabic enquiry commits its audit before a rejected notification", async ({
     const mailCount = (await capturedMail(page)).length;
     const form = await fillSyntheticEnquiry(page, fixtureName, "01012345692");
     const operation = await form.locator('[name="operation_id"]').inputValue();
-    await page.getByRole("button", { name: "العربية", exact: true }).click();
     await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
     await expect(page.locator(".form-success")).toContainText("تم استلام استفسارك");
     await expect.poll(async () => (await pool.query(
@@ -983,7 +1063,7 @@ test("one operation retries after both lead and audit rollback with the same dra
     const key = form.locator('[name="operation_id"]');
     const operation = await key.inputValue();
     const before = await databaseCounts(pool);
-    const submit = form.getByRole("button", { name: "Send enquiry" });
+    const submit = form.getByRole("button", { name: "أرسل الاستفسار" });
     for (const [table, check] of [
       ["enquiries", "name <> 'Synthetic rollback and retry'"],
       ["audit_events", "action <> 'enquiry.created'"],
@@ -994,7 +1074,7 @@ test("one operation retries after both lead and audit rollback with the same dra
         submit.click(),
       ]);
       expect(await response.text()).toContain("SERVER_ERROR");
-      await expect(form.getByRole("alert")).toHaveText("Something went wrong. Please try again later.");
+      await expect(form.getByRole("alert")).toHaveText("حدث خطأ غير متوقع. حاول لاحقًا.");
       await expect(submit).toBeEnabled();
       expect(await databaseCounts(pool)).toEqual(before);
       expect(await operationCounts(pool, operation)).toEqual({ leads: 0, audits: 0, notifications: 0 });
@@ -1180,16 +1260,16 @@ test("honeypot and phone limit still reject submissions before lead and audit wr
     await honeypotForm.locator('[name="company_website"]').evaluate((input) => {
       (input as HTMLInputElement).value = "synthetic-bot";
     });
-    await honeypotForm.getByRole("button", { name: "Send enquiry" }).click();
-    await expect(page.locator(".form-success")).toContainText("Your enquiry was received");
+    await honeypotForm.getByRole("button", { name: "أرسل الاستفسار" }).click();
+    await expect(page.locator(".form-success")).toContainText("تم استلام استفسارك");
     expect(await databaseCounts(pool)).toEqual(before);
     expect(await capturedMail(page)).toHaveLength(mailCount);
 
     for (let attempt = 1; attempt <= 4; attempt += 1) {
       const form = await fillSyntheticEnquiry(page, fixtureName, localPhone);
-      await form.getByRole("button", { name: "Send enquiry" }).click();
+      await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
       if (attempt <= 3) {
-        await expect(page.locator(".form-success")).toContainText("Your enquiry was received");
+        await expect(page.locator(".form-success")).toContainText("تم استلام استفسارك");
       } else {
         await expect(form.getByRole("alert")).toHaveText("Too many submissions. Please try again shortly.");
       }

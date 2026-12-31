@@ -1,23 +1,23 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "استكشف المساحات والوحدات",
+  title: "مسارات الاهتمام بالمساحات",
   description:
-    "استعرض نماذج توضيحية للمساحات التجارية والإدارية في Trinity Mall بأسيوط الجديدة. يتم تأكيد التوافر والشروط عند المعاينة.",
+    "سجّل اهتمامك بنشاط تجاري أو إداري في Trinity Mall بأسيوط الجديدة. المساحات النهائية تعتمد على المخطط المعتمد ومتطلبات النشاط.",
   alternates: { canonical: "/units" },
   openGraph: {
-    title: "استكشف المساحات والوحدات | Trinity Mall",
+    title: "مسارات الاهتمام بالمساحات | Trinity Mall",
     description:
-      "استعرض نماذج توضيحية للمساحات التجارية والإدارية في Trinity Mall بأسيوط الجديدة.",
+      "سجّل اهتمامك بنشاط تجاري أو إداري في Trinity Mall بأسيوط الجديدة.",
     url: "/units",
     locale: "ar_EG",
     images: ["/brand/opengraph.jpg"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "استكشف المساحات والوحدات | Trinity Mall",
+    title: "مسارات الاهتمام بالمساحات | Trinity Mall",
     description:
-      "استعرض نماذج توضيحية للمساحات التجارية والإدارية في Trinity Mall بأسيوط الجديدة.",
+      "سجّل اهتمامك بنشاط تجاري أو إداري في Trinity Mall بأسيوط الجديدة.",
     images: ["/brand/opengraph.jpg"],
   },
 };
