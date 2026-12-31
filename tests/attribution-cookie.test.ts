@@ -63,6 +63,47 @@ test("a clean /contact request keeps the existing first-touch cookie", async () 
   assert.equal(parseFirstTouchCookie(request.cookies.get(FIRST_TOUCH_COOKIE_NAME)?.value)?.attribution.landingPage, "/units");
 });
 
+test("proxy Set-Cookie survives Next request parsing and supplies enquiry attribution on clean /contact", async () => {
+  const landing = new NextRequest("https://preview.example/units?utm_source=flow&utm_medium=qa&utm_campaign=initial-request");
+  const landingResponse = await proxy(landing);
+  const setCookie = landingResponse.headers.get("set-cookie");
+  assert.ok(setCookie);
+  assert.match(setCookie, new RegExp(`^${FIRST_TOUCH_COOKIE_NAME}=`));
+
+  // Simulate the browser's Cookie request header using the actual proxy response.
+  // NextRequest parses/decodeURIComponent()s one cookie layer as cookies() does.
+  const cookiePair = setCookie.split(";", 1)[0];
+  const wireCookieValue = cookiePair.slice(cookiePair.indexOf("=") + 1);
+  assert.equal(parseFirstTouchCookie(wireCookieValue)?.attribution.landingPage, "/units");
+  const contactRequest = new NextRequest("https://preview.example/contact?intent=buy", {
+    headers: { cookie: cookiePair },
+  });
+  const contactResponse = await proxy(contactRequest);
+  assert.equal(contactResponse.headers.get("set-cookie"), null);
+
+  const serverCookie = contactRequest.cookies.get(FIRST_TOUCH_COOKIE_NAME)?.value;
+  const submission = mergeFirstTouchAttribution({
+    utmSource: null,
+    utmMedium: null,
+    utmCampaign: null,
+    utmTerm: null,
+    utmContent: null,
+    landingPage: null,
+    intent: "buy",
+    activity: "banks",
+    sourcePage: "/contact",
+    sourceSection: "units-banks",
+  }, serverCookie);
+
+  assert.equal(submission.utmSource, "flow");
+  assert.equal(submission.utmMedium, "qa");
+  assert.equal(submission.utmCampaign, "initial-request");
+  assert.equal(submission.landingPage, "/units");
+  assert.equal(submission.intent, "buy");
+  assert.equal(submission.activity, "banks");
+  assert.equal(submission.sourcePage, "/contact");
+});
+
 test("server enquiry attribution uses the cookie UTM values when the client payload is empty", () => {
   const first = trackedRequest("/units?utm_source=server&utm_medium=qa&utm_campaign=authoritative");
   const cookie = serializeFirstTouchCookie(first);

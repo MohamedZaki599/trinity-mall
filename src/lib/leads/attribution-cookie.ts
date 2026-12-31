@@ -61,7 +61,23 @@ export function serializeFirstTouchCookie(value: FirstTouchCookie): string | nul
 export function parseFirstTouchCookie(value: string | null | undefined, now = Date.now()): FirstTouchCookie | null {
   if (!value || value.length > MAX_COOKIE_LENGTH) return null;
   try {
-    const parsed: unknown = JSON.parse(decodeURIComponent(value));
+    let candidate = value;
+    let parsed: unknown;
+    let validJson = false;
+    // Next's RequestCookies normally removes one URI layer. Other cookie
+    // adapters can pass the wire value (one additional layer), so accept raw
+    // JSON plus up to two encodings without unbounded recursive decoding.
+    for (let layer = 0; layer <= 2; layer += 1) {
+      try {
+        parsed = JSON.parse(candidate);
+        validJson = true;
+        break;
+      } catch {
+        if (layer === 2) break;
+        candidate = decodeURIComponent(candidate);
+      }
+    }
+    if (!validJson) return null;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     const raw = parsed as Record<string, unknown>;
     if (raw.version !== FIRST_TOUCH_COOKIE_VERSION || typeof raw.capturedAt !== "number" || !Number.isFinite(raw.capturedAt)) return null;
