@@ -6,6 +6,7 @@ import { FloatingWhatsApp } from "@/components/floating-whatsapp";
 import { AttributionRecorder } from "@/components/attribution-recorder";
 import { LanguageProvider } from "@/components/language-provider";
 import { MetaPixel } from "@/components/meta-pixel";
+import Script from "next/script";
 import { siteUrl } from "@/lib/env";
 
 
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="ar" dir="rtl" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
+        <Script src="/scripts/first-touch-attribution.js" strategy="beforeInteractive" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

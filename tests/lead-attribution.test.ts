@@ -42,10 +42,101 @@ test("captures landing UTMs once and preserves them after navigation", () => {
   assert.deepEqual(later, first);
 });
 
+test("keeps the early first-touch snapshot after the address bar loses the UTM query", () => {
+  const values = new Map<string, string>();
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      location: { pathname: "/units", search: "" },
+      __trinityFirstTouchCandidate: {
+        utmSource: "package1-production",
+        utmMedium: "qa",
+        utmCampaign: "publish-2026-12-31",
+        utmContent: "bank-buy",
+        utmTerm: "commercial",
+        landingPage: "/units",
+        referrer: "",
+        capturedAt: Date.now(),
+      },
+      sessionStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+      },
+    },
+  });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { referrer: "" } });
+
+  const attribution = getOrCaptureLandingAttribution();
+  assert.equal(attribution.utmSource, "package1-production");
+  assert.equal(attribution.utmMedium, "qa");
+  assert.equal(attribution.utmCampaign, "publish-2026-12-31");
+  assert.equal(attribution.landingPage, "/units");
+});
+
+test("promotes the first tracked touch over an earlier untracked page and keeps it first-touch", () => {
+  const now = Date.now();
+  const values = new Map<string, string>([["trinity-lead-attribution-v1", JSON.stringify({
+    version: 2,
+    capturedAt: now - 1000,
+    attribution: { utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null, utmTerm: null, landingPage: "/", referrer: null },
+  })]]);
+  const candidate = {
+    utmSource: null,
+    utmMedium: null,
+    utmCampaign: null,
+    utmContent: null,
+    utmTerm: null,
+    landingPage: "/",
+    referrer: null,
+    capturedAt: now,
+  };
+  const windowValue: Record<string, unknown> = {
+    location: { pathname: "/units", search: "?utm_source=first-campaign&utm_medium=paid&utm_campaign=spring" },
+    __trinityFirstTouchCandidate: candidate,
+    sessionStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    },
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: windowValue });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { referrer: "" } });
+
+  assert.equal(getOrCaptureLandingAttribution().utmCampaign, "spring");
+  (windowValue.location as { search: string }).search = "?utm_source=later-campaign";
+  windowValue.__trinityFirstTouchCandidate = { ...candidate, capturedAt: Date.now() };
+  assert.equal(getOrCaptureLandingAttribution().utmCampaign, "spring");
+});
+
+test("expires saved first-touch attribution after 30 days", () => {
+  const values = new Map<string, string>([["trinity-lead-attribution-v1", JSON.stringify({
+    version: 2,
+    capturedAt: Date.now() - 31 * 24 * 60 * 60 * 1000,
+    attribution: { utmSource: "expired", utmMedium: null, utmCampaign: null, utmContent: null, utmTerm: null, landingPage: "/units", referrer: null },
+  })]]);
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      location: { pathname: "/contact", search: "?utm_source=current" },
+      sessionStorage: {
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => values.set(key, value),
+      },
+    },
+  });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { referrer: "" } });
+
+  const attribution = getOrCaptureLandingAttribution();
+  assert.equal(attribution.utmSource, "current");
+  assert.equal(attribution.landingPage, "/contact");
+});
+
 test("limits attribution lengths and rejects unsafe page or referrer values", () => {
   const attribution = normalizeLeadAttribution({
     utmSource: "s".repeat(140),
+    utmMedium: "m".repeat(140),
     utmCampaign: "c".repeat(180),
+    utmContent: "d".repeat(180),
+    utmTerm: "t".repeat(180),
     landingPage: "//outside.example/path",
     referrer: "https://user:pass@example.test/path?private=value",
     intent: "admin",
@@ -55,7 +146,10 @@ test("limits attribution lengths and rejects unsafe page or referrer values", ()
   });
 
   assert.equal(attribution.utmSource?.length, 100);
+  assert.equal(attribution.utmMedium?.length, 100);
   assert.equal(attribution.utmCampaign?.length, 150);
+  assert.equal(attribution.utmContent?.length, 150);
+  assert.equal(attribution.utmTerm?.length, 150);
   assert.equal(attribution.activity?.length, 200);
   assert.equal(attribution.sourceSection?.length, 100);
   assert.equal(attribution.landingPage, null);
@@ -84,6 +178,19 @@ test("allows an enquiry without UTM values", () => {
   assert.equal(attribution.sourcePage, "/");
 });
 
+test("captures a direct contact landing without inventing UTM fields", () => {
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { location: { pathname: "/contact", search: "" }, sessionStorage: { getItem: () => null, setItem: () => undefined } },
+  });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { referrer: "" } });
+  const attribution = getOrCaptureLandingAttribution();
+  assert.equal(attribution.landingPage, "/contact");
+  assert.equal(attribution.utmSource, null);
+  assert.equal(attribution.utmMedium, null);
+  assert.equal(attribution.utmCampaign, null);
+});
+
 test("rejects oversized activity values at the enquiry boundary", () => {
   const result = parseEnquiryInput({
     name: "Test User",
@@ -106,12 +213,16 @@ test("stores attribution as an optional JSONB field and exposes it in CRM detail
   const reads = await readFile("src/db/pipeline-reads.ts", "utf8");
   const detail = await readFile("src/components/admin/lead-detail.tsx", "utf8");
   const form = await readFile("src/components/enquiry-form.tsx", "utf8");
+  const layout = await readFile("src/app/(public)/layout.tsx", "utf8");
+  const earlyCapture = await readFile("public/scripts/first-touch-attribution.js", "utf8");
   assert.match(migration, /ADD COLUMN "attribution" jsonb/);
   assert.match(schema, /attribution: jsonb\("attribution"\)/);
   assert.match(reads, /lead\.attribution/);
   assert.match(detail, /lead\.attribution\?\.utmCampaign/);
   assert.match(form, /<Link href="\/privacy">/);
   assert.match(form, /name="utm_campaign"/);
+  assert.match(layout, /first-touch-attribution\.js[\s\S]*strategy="beforeInteractive"/);
+  assert.match(earlyCapture, /utm_campaign/);
 });
 
 test("keeps legal copy in draft, uses the production sitemap host and exact map place", async () => {

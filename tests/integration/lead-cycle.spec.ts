@@ -120,6 +120,128 @@ async function capturedMail(page: Page) {
   return response.json();
 }
 
+async function submitAttributionFixture(
+  page: Page,
+  pool: Pool,
+  input: { name: string; phone: string; area?: string },
+) {
+  const form = page.locator("form.enquiry-form");
+  await form.locator('[name="name"]').fill(input.name);
+  await form.locator('[name="phone"]').fill(input.phone);
+  if (input.area) await form.locator('[name="area"]').fill(input.area);
+  await form.locator('[name="consent"]').check();
+  const operation = await form.locator('[name="operation_id"]').inputValue();
+  await expect.poll(async () => Date.now() - Number(await form.locator('[name="rendered_at"]').inputValue()))
+    .toBeGreaterThan(2000);
+  await form.getByRole("button", { name: "أرسل الاستفسار" }).click();
+  await expect(form.locator(".form-success")).toContainText("تم استلام استفسارك");
+  const [lead] = (await pool.query(
+    "select category, business, area_sqm, attribution from enquiries where submission_operation_id = $1",
+    [operation],
+  )).rows;
+  expect(lead).toBeTruthy();
+  return lead;
+}
+
+test("preserves /units first-touch UTMs when the address bar is cleaned before interest navigation", async ({ page, context }) => {
+  const pool = new Pool(leadTestDatabase);
+  try {
+    await context.setExtraHTTPHeaders({ "x-forwarded-for": "192.0.2.234" });
+    await page.goto(`${leadTestAppUrl}/units?utm_source=units-entry&utm_medium=qa&utm_campaign=units-first-touch&utm_content=bank-buy&utm_term=bank`, { waitUntil: "domcontentloaded" });
+    await expect.poll(() => page.evaluate(() => (
+      window as Window & { __trinityFirstTouchCandidate?: { utmSource?: string | null } }
+    ).__trinityFirstTouchCandidate?.utmSource)).toBe("units-entry");
+    await page.evaluate(() => history.replaceState(null, "", window.location.pathname));
+    await page.getByRole("link", { name: "شراء", exact: true }).first().click();
+
+    const form = page.locator("form.enquiry-form");
+    await expect(form.locator('[name="category"]')).toHaveValue("buy");
+    await expect(form.locator('[name="business"]')).toHaveValue("بنوك وخدمات شركات");
+    await expect(form.locator('[name="utm_source"]')).toHaveValue("units-entry");
+    await expect(form.locator('[name="utm_medium"]')).toHaveValue("qa");
+    await expect(form.locator('[name="utm_campaign"]')).toHaveValue("units-first-touch");
+    await expect(form.locator('[name="utm_content"]')).toHaveValue("bank-buy");
+    await expect(form.locator('[name="utm_term"]')).toHaveValue("bank");
+
+    const lead = await submitAttributionFixture(page, pool, {
+      name: "Synthetic units first-touch attribution lead",
+      phone: "01012345791",
+      area: "36",
+    });
+    expect(lead).toMatchObject({
+      category: "buy",
+      business: "بنوك وخدمات شركات",
+      area_sqm: 36,
+      attribution: {
+        utmSource: "units-entry",
+        utmMedium: "qa",
+        utmCampaign: "units-first-touch",
+        utmContent: "bank-buy",
+        utmTerm: "bank",
+        landingPage: "/units",
+        intent: "buy",
+        activity: "بنوك وخدمات شركات",
+        sourcePage: "/units",
+        sourceSection: "units-banks",
+      },
+    });
+  } finally {
+    await pool.end();
+  }
+});
+
+test("preserves homepage UTM values after a home CTA opens the contact form", async ({ page, context }) => {
+  const pool = new Pool(leadTestDatabase);
+  try {
+    await context.setExtraHTTPHeaders({ "x-forwarded-for": "192.0.2.235" });
+    await page.goto(`${leadTestAppUrl}/?utm_source=home-entry&utm_medium=qa&utm_campaign=home-first-touch`);
+    await page.locator('a[href*="homepage-buy"]').first().click();
+    const form = page.locator("form.enquiry-form");
+    await expect(form.locator('[name="category"]')).toHaveValue("buy");
+    await expect(form.locator('[name="utm_source"]')).toHaveValue("home-entry");
+    const lead = await submitAttributionFixture(page, pool, {
+      name: "Synthetic homepage first-touch attribution lead",
+      phone: "01012345792",
+    });
+    expect(lead.attribution).toMatchObject({
+      utmSource: "home-entry",
+      utmMedium: "qa",
+      utmCampaign: "home-first-touch",
+      landingPage: "/",
+      intent: "buy",
+      sourcePage: "/",
+      sourceSection: "homepage-buy",
+    });
+  } finally {
+    await pool.end();
+  }
+});
+
+test("preserves UTM values when a user lands directly on contact", async ({ page, context }) => {
+  const pool = new Pool(leadTestDatabase);
+  try {
+    await context.setExtraHTTPHeaders({ "x-forwarded-for": "192.0.2.236" });
+    await page.goto(`${leadTestAppUrl}/contact?utm_source=contact-entry&utm_medium=qa&utm_campaign=contact-first-touch&intent=rent&activity=Restaurant`);
+    const form = page.locator("form.enquiry-form");
+    await expect(form.locator('[name="category"]')).toHaveValue("lease");
+    await expect(form.locator('[name="utm_campaign"]')).toHaveValue("contact-first-touch");
+    const lead = await submitAttributionFixture(page, pool, {
+      name: "Synthetic direct contact attribution lead",
+      phone: "01012345793",
+    });
+    expect(lead.attribution).toMatchObject({
+      utmSource: "contact-entry",
+      utmMedium: "qa",
+      utmCampaign: "contact-first-touch",
+      landingPage: "/contact",
+      intent: "rent",
+      activity: "Restaurant",
+    });
+  } finally {
+    await pool.end();
+  }
+});
+
 test("retains landing attribution through unit interest routing and displays it in CRM", async ({ page, context }) => {
   const pool = new Pool(leadTestDatabase);
   try {

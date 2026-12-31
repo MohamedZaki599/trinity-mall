@@ -20,7 +20,22 @@ export type LandingAttribution = Pick<
 >;
 
 const STORAGE_KEY = "trinity-lead-attribution-v1";
+const STORAGE_VERSION = 2;
+// First-touch metadata stays in this tab's session and is ignored after 30 days.
+const ATTRIBUTION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const intentValues = new Set<InquiryIntent>(["buy", "rent", "corporate", "general"]);
+
+type StoredLandingAttribution = {
+  version: typeof STORAGE_VERSION;
+  capturedAt: number;
+  attribution: LandingAttribution;
+};
+
+declare global {
+  interface Window {
+    __trinityFirstTouchCandidate?: unknown;
+  }
+}
 
 function limitedText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
@@ -76,22 +91,17 @@ export function normalizeLeadAttribution(raw: Record<string, unknown>): LeadAttr
   };
 }
 
-export function getOrCaptureLandingAttribution(): LandingAttribution {
-  if (typeof window === "undefined") return normalizeLandingAttribution({});
-  try {
-    const saved = window.sessionStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed: unknown = JSON.parse(saved);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return normalizeLandingAttribution(parsed as Record<string, unknown>);
-      }
-    }
-  } catch {
-    // Continue with the current page when browser storage is unavailable.
-  }
+function hasUtm(attribution: LandingAttribution): boolean {
+  return Boolean(
+    attribution.utmSource || attribution.utmMedium || attribution.utmCampaign ||
+    attribution.utmContent || attribution.utmTerm,
+  );
+}
 
+function captureFromLocation(): StoredLandingAttribution {
   const params = new URLSearchParams(window.location.search);
-  const captured = normalizeLandingAttribution({
+  const now = Date.now();
+  const current = normalizeLandingAttribution({
     utmSource: params.get("utm_source"),
     utmMedium: params.get("utm_medium"),
     utmCampaign: params.get("utm_campaign"),
@@ -100,10 +110,67 @@ export function getOrCaptureLandingAttribution(): LandingAttribution {
     landingPage: window.location.pathname,
     referrer: document.referrer,
   });
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(captured));
-  } catch {
-    // The attribution fields remain available in memory for this page.
+  const early = window.__trinityFirstTouchCandidate;
+
+  if (early && typeof early === "object" && !Array.isArray(early)) {
+    const raw = early as Record<string, unknown>;
+    const earlyAttribution = normalizeLandingAttribution(raw);
+    if (hasUtm(earlyAttribution)) {
+      const capturedAt = typeof raw.capturedAt === "number" && Number.isFinite(raw.capturedAt)
+        ? Math.min(raw.capturedAt, now)
+        : now;
+      if (now - capturedAt <= ATTRIBUTION_TTL_MS) {
+        return { version: STORAGE_VERSION, capturedAt, attribution: earlyAttribution };
+      }
+    }
   }
-  return captured;
+
+  return { version: STORAGE_VERSION, capturedAt: now, attribution: current };
+}
+
+function readStoredAttribution(value: string, now: number): StoredLandingAttribution | null {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const raw = parsed as Record<string, unknown>;
+
+    // Migrate the previous plain-object session value without dropping a tracked first touch.
+    if (!Object.hasOwn(raw, "attribution")) {
+      return {
+        version: STORAGE_VERSION,
+        capturedAt: now,
+        attribution: normalizeLandingAttribution(raw),
+      };
+    }
+
+    if (!raw.attribution || typeof raw.attribution !== "object" || Array.isArray(raw.attribution)) return null;
+    if (typeof raw.capturedAt !== "number" || !Number.isFinite(raw.capturedAt)) return null;
+    const capturedAt = Math.min(raw.capturedAt, now);
+    if (now - capturedAt > ATTRIBUTION_TTL_MS) return null;
+    return {
+      version: STORAGE_VERSION,
+      capturedAt,
+      attribution: normalizeLandingAttribution(raw.attribution as Record<string, unknown>),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function getOrCaptureLandingAttribution(): LandingAttribution {
+  if (typeof window === "undefined") return normalizeLandingAttribution({});
+  const current = captureFromLocation();
+  try {
+    const saved = window.sessionStorage.getItem(STORAGE_KEY);
+    const previous = saved ? readStoredAttribution(saved, Date.now()) : null;
+    // Preserve an existing tracked touch; replace an untracked first page only when UTMs arrive.
+    const selected = previous && (hasUtm(previous.attribution) || !hasUtm(current.attribution))
+      ? previous
+      : current;
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(selected));
+    return selected.attribution;
+  } catch {
+    // The captured first page remains available in memory if storage is unavailable.
+    return current.attribution;
+  }
 }
