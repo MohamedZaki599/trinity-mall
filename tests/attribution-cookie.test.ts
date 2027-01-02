@@ -105,6 +105,61 @@ test("proxy Set-Cookie survives Next request parsing and supplies enquiry attrib
   assert.equal(submission.sourcePage, "/contact");
 });
 
+test("root untracked cookie is replaced by the first tracked /units request and reaches the action builder", async () => {
+  const rootResponse = await proxy(new NextRequest("https://preview.example/"));
+  const rootSetCookie = rootResponse.headers.get("set-cookie");
+  assert.ok(rootSetCookie);
+  const rootPair = rootSetCookie.split(";", 1)[0];
+  const rootCookie = parseFirstTouchCookie(rootPair.slice(rootPair.indexOf("=") + 1));
+  assert.equal(rootCookie?.attribution.landingPage, "/");
+  assert.equal(rootCookie?.attribution.utmSource, null);
+
+  const unitsResponse = await proxy(new NextRequest(
+    "https://preview.example/units?utm_source=manual-aa2&utm_medium=qa&utm_campaign=raw-cookie-2027-01-02",
+    { headers: { cookie: rootPair } },
+  ));
+  const unitsSetCookie = unitsResponse.headers.get("set-cookie");
+  assert.ok(unitsSetCookie);
+  const unitsPair = unitsSetCookie.split(";", 1)[0];
+  const unitsCookie = parseFirstTouchCookie(unitsPair.slice(unitsPair.indexOf("=") + 1));
+  assert.equal(unitsCookie?.attribution.utmSource, "manual-aa2");
+  assert.equal(unitsCookie?.attribution.utmMedium, "qa");
+  assert.equal(unitsCookie?.attribution.utmCampaign, "raw-cookie-2027-01-02");
+  assert.equal(unitsCookie?.attribution.landingPage, "/units");
+
+  const contactRequest = new NextRequest("https://preview.example/contact", {
+    headers: { cookie: unitsPair },
+  });
+  const contactResponse = await proxy(contactRequest);
+  assert.equal(contactResponse.headers.get("set-cookie"), null);
+  const form = new FormData();
+  form.set("utm_source", "");
+  form.set("utm_medium", "");
+  form.set("utm_campaign", "");
+  form.set("landing_page", "/");
+  form.set("source_page", "/contact");
+  const submission = buildEnquirySubmission({
+    name: "Staging regression",
+    phoneE164: "+201012345678",
+    email: null,
+    category: "buy",
+    business: "banks",
+    areaSqm: 41,
+    message: null,
+    locale: "ar",
+  }, "00000000-0000-4000-8000-000000000004", "policy-test", form,
+  contactRequest.cookies.get(FIRST_TOUCH_COOKIE_NAME)?.value,
+  contactRequest.headers.get("cookie"));
+
+  assert.equal(submission.attribution.utmSource, "manual-aa2");
+  assert.equal(submission.attribution.utmMedium, "qa");
+  assert.equal(submission.attribution.utmCampaign, "raw-cookie-2027-01-02");
+  assert.equal(submission.attribution.landingPage, "/units");
+  assert.equal(submission.attribution.intent, "buy");
+  assert.equal(submission.attribution.activity, "banks");
+  assert.equal(submission.areaSqm, 41);
+});
+
 test("server enquiry attribution uses the cookie UTM values when the client payload is empty", () => {
   const first = trackedRequest("/units?utm_source=server&utm_medium=qa&utm_campaign=authoritative");
   const cookie = serializeFirstTouchCookie(first);
@@ -194,6 +249,25 @@ test("action submission builder keeps tracked client UTMs when cookie is absent"
   assert.equal(submission.areaSqm, 40);
 });
 
+test("untracked root cookie cannot overwrite tracked client landing attribution", () => {
+  const root = firstTouchFromRequest(new URL("https://preview.example/"), null);
+  const rootCookie = serializeFirstTouchCookie(root);
+  assert.ok(rootCookie);
+  const merged = mergeFirstTouchAttribution({
+    utmSource: "manual-aa2",
+    utmMedium: "qa",
+    utmCampaign: "raw-cookie-2027-01-02",
+    landingPage: "/units",
+    intent: "buy",
+    activity: "banks",
+    sourcePage: "/contact",
+  }, rootCookie);
+
+  assert.equal(merged.utmSource, "manual-aa2");
+  assert.equal(merged.utmCampaign, "raw-cookie-2027-01-02");
+  assert.equal(merged.landingPage, "/units");
+});
+
 test("action submission builder accepts a no-UTM submission without a cookie", () => {
   const form = new FormData();
   form.set("landing_page", "/contact");
@@ -253,10 +327,13 @@ test("invalid and oversized UTM values are normalized before cookie storage", ()
   assert.equal(parseFirstTouchCookie(`${serialized}${"x".repeat(4096)}`), null);
 });
 
-test("no UTM request leaves the cookie unset while client context remains usable", () => {
+test("no UTM request stores an untracked landing touch without losing client context", () => {
   const incoming = firstTouchFromRequest(new URL("https://preview.example/contact?intent=buy"), null);
-  assert.deepEqual(decideFirstTouchCookie(null, incoming), { kind: "none" });
-  const merged = mergeFirstTouchAttribution({ intent: "buy", activity: "Retail", sourcePage: "/", sourceSection: "home" }, null);
+  const decision = decideFirstTouchCookie(null, incoming);
+  assert.equal(decision.kind, "set");
+  if (decision.kind !== "set") return;
+  assert.equal(parseFirstTouchCookie(decision.value)?.attribution.landingPage, "/contact");
+  const merged = mergeFirstTouchAttribution({ intent: "buy", activity: "Retail", sourcePage: "/", sourceSection: "home" }, decision.value);
   assert.equal(merged.utmSource, null);
   assert.equal(merged.intent, "buy");
   assert.equal(merged.activity, "Retail");

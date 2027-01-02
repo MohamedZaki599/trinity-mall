@@ -50,7 +50,7 @@ export function firstTouchFromRequest(
 
 export function serializeFirstTouchCookie(value: FirstTouchCookie): string | null {
   const attribution = normalizeLandingAttribution(value.attribution as unknown as Record<string, unknown>);
-  if (!hasTrackedUtm(attribution) || !Number.isFinite(value.capturedAt)) return null;
+  if ((!hasTrackedUtm(attribution) && !attribution.landingPage) || !Number.isFinite(value.capturedAt)) return null;
   return encodeURIComponent(JSON.stringify({
     version: FIRST_TOUCH_COOKIE_VERSION,
     capturedAt: Math.max(0, Math.trunc(value.capturedAt)),
@@ -85,7 +85,6 @@ export function parseFirstTouchCookie(value: string | null | undefined, now = Da
     if (now - capturedAt > FIRST_TOUCH_COOKIE_MAX_AGE * 1000) return null;
     if (!raw.attribution || typeof raw.attribution !== "object" || Array.isArray(raw.attribution)) return null;
     const attribution = normalizeLandingAttribution(raw.attribution as Record<string, unknown>);
-    if (!hasTrackedUtm(attribution)) return null;
     return { version: FIRST_TOUCH_COOKIE_VERSION, capturedAt, attribution };
   } catch {
     return null;
@@ -98,7 +97,9 @@ export function decideFirstTouchCookie(
   now = Date.now(),
 ): FirstTouchCookieDecision {
   const existing = parseFirstTouchCookie(existingValue, now);
-  if (existing) return { kind: "keep" };
+  if (existing && (hasTrackedUtm(existing.attribution) || !hasTrackedUtm(incoming.attribution))) {
+    return { kind: "keep" };
+  }
   const value = serializeFirstTouchCookie(incoming);
   return value ? { kind: "set", value } : { kind: "none" };
 }
@@ -128,6 +129,14 @@ export function mergeFirstTouchAttribution(
   const serverFirstTouch = parseFirstTouchCookie(cookieValue, now);
   if (!serverFirstTouch) return client;
   const firstTouch = serverFirstTouch.attribution;
+  if (!hasTrackedUtm(firstTouch)) {
+    if (hasTrackedUtm(client)) return client;
+    return {
+      ...client,
+      landingPage: firstTouch.landingPage ?? client.landingPage,
+      referrer: firstTouch.referrer ?? client.referrer,
+    };
+  }
   return {
     ...client,
     // A valid server first touch owns the complete UTM set even when an

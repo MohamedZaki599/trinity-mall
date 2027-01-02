@@ -107,6 +107,44 @@ test("promotes the first tracked touch over an earlier untracked page and keeps 
   assert.equal(getOrCaptureLandingAttribution().utmCampaign, "spring");
 });
 
+test("client sessionStorage replaces homepage untracked first touch with tracked /units touch", () => {
+  const values = new Map<string, string>();
+  const location = { pathname: "/", search: "" };
+  const windowValue: Record<string, unknown> = {
+    location,
+    sessionStorage: {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value),
+    },
+  };
+  Object.defineProperty(globalThis, "window", { configurable: true, value: windowValue });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { referrer: "" } });
+
+  const homepage = getOrCaptureLandingAttribution();
+  assert.equal(homepage.landingPage, "/");
+  assert.equal(homepage.utmSource, null);
+
+  location.pathname = "/units";
+  location.search = "?utm_source=manual-aa2&utm_medium=qa&utm_campaign=raw-cookie-2027-01-02";
+  windowValue.__trinityFirstTouchCandidate = {
+    utmSource: "manual-aa2",
+    utmMedium: "qa",
+    utmCampaign: "raw-cookie-2027-01-02",
+    landingPage: "/units",
+    capturedAt: Date.now(),
+  };
+  const units = getOrCaptureLandingAttribution();
+  assert.equal(units.utmSource, "manual-aa2");
+  assert.equal(units.utmMedium, "qa");
+  assert.equal(units.utmCampaign, "raw-cookie-2027-01-02");
+  assert.equal(units.landingPage, "/units");
+
+  location.pathname = "/contact";
+  location.search = "";
+  windowValue.__trinityFirstTouchCandidate = undefined;
+  assert.deepEqual(getOrCaptureLandingAttribution(), units);
+});
+
 test("expires saved first-touch attribution after 30 days", () => {
   const values = new Map<string, string>([["trinity-lead-attribution-v1", JSON.stringify({
     version: 2,
