@@ -103,6 +103,22 @@ export function decideFirstTouchCookie(
   return value ? { kind: "set", value } : { kind: "none" };
 }
 
+export function firstTouchCookieFromRequest(
+  cookieStoreValue: string | null | undefined,
+  cookieHeader: string | null | undefined,
+): string | null {
+  if (parseFirstTouchCookie(cookieStoreValue)) return cookieStoreValue ?? null;
+  if (!cookieHeader) return null;
+
+  for (const pair of cookieHeader.split(";")) {
+    const separator = pair.indexOf("=");
+    if (separator < 0 || pair.slice(0, separator).trim() !== FIRST_TOUCH_COOKIE_NAME) continue;
+    const value = pair.slice(separator + 1).trim();
+    return parseFirstTouchCookie(value) ? value : null;
+  }
+  return null;
+}
+
 export function mergeFirstTouchAttribution(
   clientValues: Record<string, unknown>,
   cookieValue: string | null | undefined,
@@ -111,8 +127,18 @@ export function mergeFirstTouchAttribution(
   const client = normalizeLeadAttribution(clientValues);
   const serverFirstTouch = parseFirstTouchCookie(cookieValue, now);
   if (!serverFirstTouch) return client;
+  const firstTouch = serverFirstTouch.attribution;
   return {
     ...client,
-    ...serverFirstTouch.attribution,
+    // A valid server first touch owns the complete UTM set even when an
+    // individual UTM field is null. Client fallback values such as landingPage
+    // "/" must not replace the original tracked landing.
+    utmSource: firstTouch.utmSource,
+    utmMedium: firstTouch.utmMedium,
+    utmCampaign: firstTouch.utmCampaign,
+    utmContent: firstTouch.utmContent,
+    utmTerm: firstTouch.utmTerm,
+    landingPage: firstTouch.landingPage ?? client.landingPage,
+    referrer: firstTouch.referrer ?? client.referrer,
   };
 }

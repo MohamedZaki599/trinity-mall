@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { NextRequest } from "next/server";
 import { proxy, config } from "../src/proxy";
+import { buildEnquirySubmission } from "../src/lib/leads/enquiry-submission";
 import {
   decideFirstTouchCookie,
   FIRST_TOUCH_COOKIE_MAX_AGE,
@@ -131,6 +132,86 @@ test("server enquiry attribution uses the cookie UTM values when the client payl
     sourcePage: "/units",
     sourceSection: "units-banks",
   });
+});
+
+test("action submission builder gives tracked server cookie precedence over null UTMs and landingPage /", () => {
+  const firstTouch = trackedRequest("/units?utm_source=action-cookie&utm_medium=qa&utm_campaign=action-regression");
+  const serialized = serializeFirstTouchCookie(firstTouch);
+  assert.ok(serialized);
+  const form = new FormData();
+  form.set("utm_source", "");
+  form.set("utm_medium", "");
+  form.set("utm_campaign", "");
+  form.set("utm_content", "");
+  form.set("utm_term", "");
+  form.set("landing_page", "/");
+  form.set("referrer", "");
+  form.set("source_page", "/contact");
+  form.set("source_section", "units-banks");
+
+  // Proxy ResponseCookies adds one encoding layer around the serialized value.
+  const cookieHeader = `${FIRST_TOUCH_COOKIE_NAME}=${encodeURIComponent(serialized)}`;
+  const submission = buildEnquirySubmission({
+    name: "Staging regression",
+    phoneE164: "+201012345678",
+    email: null,
+    category: "buy",
+    business: "banks",
+    areaSqm: 40,
+    message: null,
+    locale: "ar",
+  }, "00000000-0000-4000-8000-000000000001", "policy-test", form, "adapter-value-is-invalid", cookieHeader);
+
+  assert.equal(submission.attribution.utmSource, "action-cookie");
+  assert.equal(submission.attribution.utmMedium, "qa");
+  assert.equal(submission.attribution.utmCampaign, "action-regression");
+  assert.equal(submission.attribution.landingPage, "/units");
+  assert.equal(submission.attribution.intent, "buy");
+  assert.equal(submission.attribution.activity, "banks");
+  assert.equal(submission.areaSqm, 40);
+});
+
+test("action submission builder keeps tracked client UTMs when cookie is absent", () => {
+  const form = new FormData();
+  form.set("utm_source", "client-source");
+  form.set("utm_medium", "qa");
+  form.set("utm_campaign", "client-campaign");
+  form.set("landing_page", "/contact");
+  const submission = buildEnquirySubmission({
+    name: "Staging regression",
+    phoneE164: "+201012345678",
+    email: null,
+    category: "buy",
+    business: "banks",
+    areaSqm: 40,
+    message: null,
+    locale: "ar",
+  }, "00000000-0000-4000-8000-000000000002", "policy-test", form, null, null);
+
+  assert.equal(submission.attribution.utmSource, "client-source");
+  assert.equal(submission.attribution.utmCampaign, "client-campaign");
+  assert.equal(submission.attribution.landingPage, "/contact");
+  assert.equal(submission.areaSqm, 40);
+});
+
+test("action submission builder accepts a no-UTM submission without a cookie", () => {
+  const form = new FormData();
+  form.set("landing_page", "/contact");
+  const submission = buildEnquirySubmission({
+    name: "Staging regression",
+    phoneE164: "+201012345678",
+    email: null,
+    category: "general",
+    business: null,
+    areaSqm: null,
+    message: null,
+    locale: "ar",
+  }, "00000000-0000-4000-8000-000000000003", "policy-test", form, null, null);
+
+  assert.equal(submission.attribution.utmSource, null);
+  assert.equal(submission.attribution.utmMedium, null);
+  assert.equal(submission.attribution.utmCampaign, null);
+  assert.equal(submission.attribution.landingPage, "/contact");
 });
 
 test("an existing valid first tracked touch is not overwritten by a later campaign", () => {

@@ -9,7 +9,8 @@ import { requestIpHash } from "@/lib/ip";
 import { isEnquiryOperationId, type EnquiryState } from "@/lib/leads/state";
 import { isRateLimited } from "@/lib/rate-limit";
 import { parseEnquiryInput } from "@/lib/validation/enquiry";
-import { FIRST_TOUCH_COOKIE_NAME, mergeFirstTouchAttribution } from "@/lib/leads/attribution-cookie";
+import { FIRST_TOUCH_COOKIE_NAME } from "@/lib/leads/attribution-cookie";
+import { buildEnquirySubmission } from "@/lib/leads/enquiry-submission";
 
 const TEN_MINUTES = 10 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;
@@ -65,29 +66,22 @@ export async function submitEnquiry(
     return { status: "error", fields: {}, form: "INVALID_OPERATION" };
   }
 
-  const firstTouchCookie = (await cookies()).get(FIRST_TOUCH_COOKIE_NAME)?.value;
-  const submission = {
-    ...parsed.value,
-    submissionOperationId: operationId,
-    consentPolicyVersion: POLICY_VERSION,
-    attribution: mergeFirstTouchAttribution({
-      utmSource: field(formData, "utm_source"),
-      utmMedium: field(formData, "utm_medium"),
-      utmCampaign: field(formData, "utm_campaign"),
-      utmContent: field(formData, "utm_content"),
-      utmTerm: field(formData, "utm_term"),
-      landingPage: field(formData, "landing_page"),
-      referrer: field(formData, "referrer"),
-      intent: parsed.value.category === "lease" ? "rent" : parsed.value.category,
-      activity: parsed.value.business,
-      sourcePage: field(formData, "source_page"),
-      sourceSection: field(formData, "source_section"),
-    }, firstTouchCookie),
-  };
+  // Read both async request APIs in this Server Action invocation. The raw
+  // Cookie header is a fallback if a runtime adapter exposes a differently
+  // decoded cookies() value; only a validated first-touch cookie is accepted.
+  const requestCookieStore = await cookies();
+  const requestHeaders = await headers();
+  const submission = buildEnquirySubmission(
+    parsed.value,
+    operationId,
+    POLICY_VERSION,
+    formData,
+    requestCookieStore.get(FIRST_TOUCH_COOKIE_NAME)?.value,
+    requestHeaders.get("cookie"),
+  );
   const createdAt = new Date();
   let id: string;
   try {
-    const requestHeaders = await headers();
     const ipHash = await requestIpHash();
     const limited = await isRateLimited([
       { key: `enquiry:ip:${ipHash}`, limit: 5, windowMs: TEN_MINUTES },
